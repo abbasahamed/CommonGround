@@ -502,7 +502,10 @@ function StudioEditor({
           </section>
 
           {/* Evidence + test rail */}
-          <aside className="studio-tools space-y-4 lg:self-start">
+          <aside
+            aria-label="Draft evidence and self-test"
+            className="studio-tools space-y-4 lg:self-start"
+          >
             <details
               ref={setEvidenceDisclosure}
               className="workspace-panel studio-evidence"

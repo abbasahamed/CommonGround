@@ -94,7 +94,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* Desktop rail */}
-      <aside className="workspace-rail sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line px-4 py-6 md:flex">
+      <aside
+        aria-label="Workspace navigation and profile"
+        className="workspace-rail sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line px-4 py-6 md:flex"
+      >
         <Link href="/app/" aria-label="CommonGround workspace home">
           <Wordmark />
         </Link>

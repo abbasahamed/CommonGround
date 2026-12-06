@@ -115,7 +115,7 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
     /HyperVerge/,
   );
   await expect(page.getByRole("textbox", { name: "Body" })).toHaveValue(
-    /I’m exploring internships\./,
+    /early-career internships in computer vision/,
   );
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByText("Saved revision 0.")).toBeVisible();

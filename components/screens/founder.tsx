@@ -457,7 +457,10 @@ export function FounderScreen() {
           </section>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
+        <aside
+          aria-label="Founder contact details"
+          className="space-y-4 lg:sticky lg:top-8 lg:self-start"
+        >
           <section aria-labelledby="outreach-h" className="workspace-panel">
             <h2 id="outreach-h" className="eyebrow mb-2">
               Recommended outreach path
