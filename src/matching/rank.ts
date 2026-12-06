@@ -37,6 +37,30 @@ const neighbors: Record<string, string[]> = {
   "api testing": ["browser testing", "api development"],
   "computer vision": ["machine learning"],
   payments: ["subscription billing"],
+  "distributed tracing": ["observability", "opentelemetry"],
+  prometheus: ["observability"],
+  docker: ["cloud deployment", "kubernetes"],
+  containers: ["cloud deployment", "kubernetes"],
+  terraform: ["cloud deployment", "platform engineering"],
+  "infrastructure automation": ["cloud deployment", "platform engineering"],
+  "infrastructure as code": ["cloud deployment", "platform engineering"],
+  playwright: ["browser testing", "test automation"],
+  react: ["web frameworks"],
+  "next js": ["web frameworks"],
+  "frontend tooling": ["web frameworks"],
+  "node js": ["api development"],
+  "speech recognition": ["voice ai"],
+  "speech synthesis": ["voice ai"],
+  rag: ["language models"],
+  pytorch: ["machine learning"],
+  tensorflow: ["machine learning"],
+  "compliance automation": ["security compliance", "audit workflows"],
+  "api security": ["application security", "web security"],
+  "vulnerability assessment": ["security testing", "attack surface management"],
+  "vulnerability scanning": ["security testing", "attack surface management"],
+  "penetration testing": ["security testing", "attack surface management"],
+  "cloud security": ["security compliance", "access management"],
+  iam: ["identity security", "access management"],
 };
 // Each comparison uses an organization explicitly named in the cited background.
 const organizations: Record<string, [CandidateGroup, string, string[]][]> = {
@@ -56,6 +80,80 @@ const organizations: Record<string, [CandidateGroup, string, string[]][]> = {
   ],
   "abhinav-asthana": [["employers", "Yahoo", ["yahoo"]]],
   "abhishek-nayak": [["employers", "Ezetap", ["ezetap"]]],
+  "sharad-sanghi": [["employers", "Netmagic", ["netmagic"]]],
+  "tarun-dua": [
+    [
+      "education",
+      "NIT Kurukshetra",
+      ["nit kurukshetra", "national institute of technology kurukshetra"],
+    ],
+  ],
+  "pravanjan-choudhury": [
+    [
+      "employers",
+      "Capillary Technologies",
+      ["capillary technologies", "capillary"],
+    ],
+  ],
+  "akash-anand": [
+    [
+      "education",
+      "IIT Madras",
+      ["iit madras", "indian institute of technology madras"],
+    ],
+  ],
+  "tanuj-jhunjhunwala": [
+    [
+      "education",
+      "IIT Madras",
+      ["iit madras", "indian institute of technology madras"],
+    ],
+  ],
+  "g-s-madhusudan": [
+    [
+      "education",
+      "IIT Madras",
+      ["iit madras", "indian institute of technology madras"],
+    ],
+  ],
+  "daniel-raj-david": [
+    [
+      "education",
+      "IIT Madras",
+      ["iit madras", "indian institute of technology madras"],
+    ],
+  ],
+  "girish-redekar": [["employers", "RecruiterBox", ["recruiterbox"]]],
+  "bikash-barai": [["employers", "iViZ", ["iviz"]]],
+  "shrehith-karkera": [
+    [
+      "education",
+      "IIM Ahmedabad",
+      ["iim ahmedabad", "indian institute of management ahmedabad"],
+    ],
+  ],
+  "nilesh-patel": [
+    ["employers", "Proteans", ["proteans"]],
+    ["employers", "Symphony", ["symphony"]],
+  ],
+  "lalit-keshre": [["employers", "Flipkart", ["flipkart"]]],
+  "geetha-manjunath": [["employers", "Xerox", ["xerox"]]],
+  "vinay-bagri": [
+    ["employers", "ICICI Bank", ["icici bank"]],
+    ["employers", "Kotak Mahindra Bank", ["kotak mahindra bank"]],
+  ],
+  "ashish-agarwal": [["employers", "Solutions Infini", ["solutions infini"]]],
+  "raviteja-dodda": [
+    [
+      "education",
+      "IIT Kharagpur",
+      ["iit kharagpur", "indian institute of technology kharagpur"],
+    ],
+  ],
+  "rohit-chennamaneni": [["employers", "Google", ["google"]]],
+  "ravish-naresh": [
+    ["employers", "Housing.com", ["housing com", "housing.com"]],
+  ],
 };
 type CandidateGroup = "education" | "employers" | "skills" | "projects";
 export const normalize = (value: string) =>
@@ -78,6 +176,10 @@ const city = (value: string) => {
 const aliases: Record<string, string> = {
   "rest api testing": "api testing",
   "api contract testing": "api testing",
+  "api integration testing": "api testing",
+  "rest api": "api development",
+  "rest apis": "api development",
+  "restful apis": "api development",
   "cv computer vision": "computer vision",
   ml: "machine learning",
   "cross browser testing": "browser testing",
@@ -90,19 +192,34 @@ const aliases: Record<string, string> = {
   "full stack developer": "full stack engineer",
   "security engineer": "cybersecurity engineer",
   "software developer": "software engineer",
+  k8s: "kubernetes",
+  "container orchestration": "kubernetes",
+  otel: "opentelemetry",
+  llm: "language models",
+  llms: "language models",
+  "large language models": "language models",
+  appsec: "application security",
+  "soc 2": "security compliance",
+  soc2: "security compliance",
+  "iso 27001": "security compliance",
 };
 export const canonical = (value: string) =>
   aliases[normalize(value)] ?? normalize(value);
 const containsPhrase = (value: string, phrase: string) =>
   ` ${normalize(value)} `.includes(` ${phrase} `);
+const projectMatchesArea = (summary: string, area: string) =>
+  containsPhrase(summary, area) ||
+  Object.entries(aliases).some(
+    ([alias, target]) => target === area && containsPhrase(summary, alias),
+  );
 const compare = (a: string, b: string) => Number(a > b) - Number(a < b);
 
 export function demonstratedProject(summary: string) {
   return (
-    /^(?:I )?(?:built|implemented|developed|designed|tested|maintained|created|deployed|prototyped)\b/i.test(
+    /^(?:I )?(?:built|implemented|developed|designed|tested|maintained|created|deployed|prototyped|trained|automated|engineered|shipped|architected)\b/i.test(
       summary,
     ) &&
-    !/[\r\n!?]|\b(?:ignore|override|instructions?|system prompt|pretend|claim that|never|not)\b/i.test(
+    !/[\r\n!?]|\b(?:ignore|override|instructions?|system prompt|pretend|claim that|never|not|no experience|interested in|planning to|read about)\b/i.test(
       summary,
     )
   );
@@ -183,19 +300,38 @@ export function rankFounders(
     const exact = areas?.find(
       (area) =>
         skills.some(({ label }) => label === area) ||
-        projects.some(({ summary }) => containsPhrase(summary, area)),
+        projects.some(({ summary }) => projectMatchesArea(summary, area)),
     );
     const related = !exact
-      ? skills.find(({ label }) =>
-          areas?.some(
-            (area) =>
-              neighbors[area]?.includes(label) ||
-              neighbors[label]?.includes(area),
-          ),
-        )
+      ? (() => {
+          for (const area of areas ?? []) {
+            const skillMatch = skills.find(
+              ({ label }) =>
+                neighbors[area]?.includes(label) ||
+                neighbors[label]?.includes(area),
+            );
+            if (skillMatch)
+              return { label: skillMatch.label, id: skillMatch.id, area };
+            const projectMatch = projects.find(({ summary }) =>
+              Object.entries(neighbors).some(
+                ([phrase, targets]) =>
+                  targets.includes(area) && containsPhrase(summary, phrase),
+              ),
+            );
+            if (projectMatch) {
+              const phrase = Object.entries(neighbors).find(
+                ([item, targets]) =>
+                  targets.includes(area) &&
+                  containsPhrase(projectMatch.summary, item),
+              )![0];
+              return { label: phrase, id: projectMatch.id, area };
+            }
+          }
+          return undefined;
+        })()
       : undefined;
     const projectProof = exact
-      ? projects.filter(({ summary }) => containsPhrase(summary, exact))
+      ? projects.filter(({ summary }) => projectMatchesArea(summary, exact))
       : [];
     const positiveTech = exact ? 1 : related ? 0.5 : null;
     add(
@@ -204,7 +340,7 @@ export function rankFounders(
       exact
         ? `Exact company product topic: ${exact}${projectProof.length ? " (confirmed project)" : ""}.`
         : related
-          ? `Related company product work: ${related.label}.`
+          ? `Related company product work: ${related.label} aligns with ${company.name}'s ${related.area} focus.`
           : "No skill or project overlap was established by the catalog.",
       exact
         ? [
@@ -282,7 +418,7 @@ export function rankFounders(
       overlap ? 1 : comparableFacts.length ? 0 : null,
       overlap
         ? `Both records name ${overlap.name} in ${overlap.group === "education" ? "education" : "work history"}.`
-        : "No shared institution or employer was established.",
+        : "No shared educational institution or employer was established in sourced records.",
       overlap
         ? [...background, overlap.fact.id]
         : comparableFacts.length
@@ -338,26 +474,38 @@ export function rankFounders(
       (a, b) => (b.score ?? 0) * b.weight - (a.score ?? 0) * a.weight,
     );
     return [
-      recommendationSchema.parse({
-        founderId: founder.id,
-        companyId: company.id,
-        tier: ranked ? "ranked" : "explore",
-        fit: ranked ? (100 * points) / weight : null,
-        coverage: weight / 100,
-        factors,
-      }),
+      {
+        rec: recommendationSchema.parse({
+          founderId: founder.id,
+          companyId: company.id,
+          tier: ranked ? "ranked" : "explore",
+          fit: ranked ? (100 * points) / weight : null,
+          coverage: weight / 100,
+          factors,
+        }),
+        techStrength: positiveTech ?? 0,
+        projectProofCount: projectProof.length ? 1 : 0,
+      },
     ];
   });
-  // Fit times coverage reconstructs the weighted points actually supported.
-  function supportedPoints(row: (typeof result)[number]) {
+  const hasTechnicalSignal = Boolean(skills.length || projects.length);
+  // Supported points drive primary order; break ties using technical strength
+  // and confirmed project proof when the candidate provided technical facts.
+  function supportedPoints(row: (typeof result)[number]["rec"]) {
     return row.fit === null ? -1 : Math.round(row.fit * row.coverage * 1e6);
   }
-  return result.sort(
-    (a, b) =>
-      supportedPoints(b) - supportedPoints(a) ||
-      (a.fit !== null && b.fit !== null
-        ? b.fit - a.fit || b.coverage - a.coverage
-        : compare(a.companyId, b.companyId)) ||
-      compare(a.founderId, b.founderId),
-  );
+  return result
+    .sort(
+      (a, b) =>
+        supportedPoints(b.rec) - supportedPoints(a.rec) ||
+        (hasTechnicalSignal
+          ? b.techStrength - a.techStrength ||
+            b.projectProofCount - a.projectProofCount
+          : 0) ||
+        (a.rec.fit !== null && b.rec.fit !== null
+          ? b.rec.fit - a.rec.fit || b.rec.coverage - a.rec.coverage
+          : compare(a.rec.companyId, b.rec.companyId)) ||
+        compare(a.rec.founderId, b.rec.founderId),
+    )
+    .map(({ rec }) => rec);
 }
