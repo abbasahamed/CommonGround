@@ -1,0 +1,29 @@
+# Engineering and validation
+
+CommonGround is a static Next.js application. Catalog lookup, deterministic ranking and draft generation run in the browser. Profile, draft and tracker records live in IndexedDB without application-managed encryption at rest. PDF intake loads a same-origin worker on demand. The original file and unconfirmed extracted text are transient. The release uses no runtime AI, accounts, secrets, mandatory API keys or paid services.
+
+## Evidence and contacts
+
+The catalog contains 75 startups, 75 founders, 215 contact records and 420 evidence items. Public facts have stable source references, checked dates and evidence types. Contact records distinguish founder-authored routes from company pages and technical alternatives. Passive DNS establishes domain-level routing only.
+
+Research identified one directly attributed founder business email and one founder-authored form. The release keeps the link to the email's founder-authored source and withholds the raw address. It has zero established mailbox deliverability and 75 founders with at least one documented alternative. Company support, careers and code repositories have specific purposes and provide no guarantee of reaching a founder.
+
+## Matching and personalisation
+
+The ranker groups evidence by supported factors, de-duplicates overlapping positive signals and orders supported weighted points. Fit summarizes how well the assessed factors agree. Coverage shows how much of the weighting could be assessed. A high fit paired with low coverage has limited evidence.
+
+A bounded evaluation used 40 synthetic cases with 30 judged targets. The judged target appeared in the top five for 30 of 30 cases in this version, compared with 19 of 30 in the previous ranker. Cases share domains and the same fixed catalog. The result measures retrieval on that set. The drafting evaluation used synthetic introductions and checked whether referenced facts were supported. It did not measure real replies or recipient outcomes.
+
+## Transport and evaluation limits
+
+- Studio can prepare an explicitly reviewed self-test for an inbox the user owns. It blocks catalog domains and stores approval against the exact saved revision. A handoff and a user-confirmed receipt are separate tracker events. Founder outcomes are recorded manually.
+- The owner confirmed receipt in a historical synthetic external test. Persistence in that test's original tracker remains unverified. Current transport checks used loopback Mailpit and simulated handoff and receipt.
+- Mapped was reviewed through publicly available material because the authenticated walkthrough was unavailable.
+- Performance timings were measured in a local browser laboratory. Automated accessibility checks and targeted keyboard checks cover selected states and do not establish WCAG conformance.
+- All candidate examples in the documentation are synthetic. The four screenshots use an empty or explicitly labeled synthetic profile.
+
+## Snapshot validation
+
+A separate checkout was assembled from an audited checkpoint and validated from a clean Node 26.14.0 installation. TypeScript, ESLint, formatting, 23 catalog checks within 113 unit tests, all 35 serial Chromium tests, one standalone SMTP smoke check, and a production static export passed. The dependency audit reported zero known vulnerabilities at validation time. All seven routes, nested refreshes, same-origin PDF worker delivery, local profile and draft persistence, and the hosted capture endpoint's absence were verified locally. The static output is suitable for an HTTPS host with directory indexes and the correct JavaScript MIME type for `.mjs`.
+
+[Setup and commands](../README.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)

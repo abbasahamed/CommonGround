@@ -1,0 +1,290 @@
+import { ArrowUpRight, CircleAlert, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type {
+  AdapterError,
+  Evidence,
+  MatchingFactor,
+} from "../src/domain/contracts";
+
+/** Shared title and optional context for workspace routes. */
+export function PageHeader({
+  eyebrow,
+  title,
+  lede,
+  actions,
+}: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  lede?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="workspace-heading flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-3xl">
+        {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
+        <h1 className="display">{title}</h1>
+        {lede && <p className="mt-3 max-w-[64ch] text-ink-2">{lede}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function Loading({ label = "Loading" }: { label?: string }) {
+  return (
+    <p
+      role="status"
+      className="flex items-center gap-2 py-10 text-sm text-ink-3"
+    >
+      <Loader2 aria-hidden className="size-4 animate-spin" /> {label}…
+    </p>
+  );
+}
+
+/** Empty or blocked state: a sentence, not an illustration. */
+export function Notice({
+  title,
+  children,
+  action,
+  tone = "neutral",
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+  tone?: "neutral" | "danger";
+}) {
+  return (
+    <div
+      role={tone === "danger" ? "alert" : undefined}
+      className={`border-l-2 py-4 pl-5 ${tone === "danger" ? "border-danger" : "border-line-strong"}`}
+    >
+      <p className="headline flex items-center gap-2 text-lg">
+        {tone === "danger" && (
+          <CircleAlert aria-hidden className="size-4 text-danger" />
+        )}
+        {title}
+      </p>
+      {children && (
+        <div className="mt-1 max-w-xl text-sm text-ink-2">{children}</div>
+      )}
+      {action && <div className="mt-4 flex flex-wrap gap-2">{action}</div>}
+    </div>
+  );
+}
+
+export function ErrorNotice({
+  error,
+  action,
+}: {
+  error: AdapterError;
+  action?: ReactNode;
+}) {
+  return (
+    <Notice tone="danger" title={error.message} action={action}>
+      <span className="num text-xs">Code: {error.code}</span>
+    </Notice>
+  );
+}
+
+/** Polite live status line placed next to the action that caused it. */
+export function Status({
+  children,
+  tone = "neutral",
+}: {
+  children?: ReactNode;
+  tone?: "neutral" | "good" | "danger";
+}) {
+  const color =
+    tone === "danger"
+      ? "text-danger"
+      : tone === "good"
+        ? "text-accent"
+        : "text-ink-3";
+  return (
+    <p role="status" aria-live="polite" className={`min-h-5 text-sm ${color}`}>
+      {children}
+    </p>
+  );
+}
+
+const factorLabel: Record<MatchingFactor["factor"], string> = {
+  skills: "Skills",
+  role: "Role",
+  industry: "Industry",
+  background: "Background",
+  location: "Location",
+};
+export { factorLabel };
+
+/** Fit as a number plus a coverage bar. Explore rows show coverage only. */
+export function FitMeter({
+  fit,
+  coverage,
+  size = "md",
+}: {
+  fit: number | null;
+  coverage: number;
+  size?: "md" | "lg";
+}) {
+  const pct = Math.round(coverage * 100);
+  return (
+    <div className={size === "lg" ? "w-28 shrink-0 sm:w-36" : "w-24"}>
+      <p
+        className={`tabular-nums leading-none ${size === "lg" ? "text-3xl sm:text-4xl font-semibold" : "text-2xl font-semibold"} ${fit === null ? "text-ink-3" : "text-ink"}`}
+      >
+        {fit === null ? (
+          "Unranked"
+        ) : (
+          <>
+            {Math.round(fit)}{" "}
+            <span className="font-sans text-xs font-medium text-ink-2">
+              fit
+            </span>
+          </>
+        )}
+      </p>
+      <div
+        className="mt-2 h-[3px] w-full bg-line"
+        role="img"
+        aria-label={`Evidence coverage ${pct} percent`}
+      >
+        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-1 text-xs tabular-nums text-ink-3">
+        {pct}% evidence coverage
+      </p>
+    </div>
+  );
+}
+
+/** Five-factor breakdown: scored, unmatched and unknown are distinct. */
+export function FactorTable({
+  factors,
+  evidence = [],
+}: {
+  factors: MatchingFactor[];
+  evidence?: Evidence[];
+}) {
+  return (
+    <dl className="rule-list border-y border-line">
+      {factors.map((factor) => (
+        <div
+          key={factor.factor}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-3 sm:grid-cols-[6rem_minmax(0,1fr)_auto]"
+        >
+          <dt className="text-sm font-semibold">
+            {factorLabel[factor.factor]}
+          </dt>
+          <dd className="col-span-2 row-start-2 min-w-0 text-sm text-ink-2 sm:col-span-1 sm:row-start-auto">
+            {factor.reason}
+            {!!factor.evidenceIds.length && (
+              <details className="mt-1">
+                <summary className="cursor-pointer text-xs text-accent">
+                  Match evidence
+                </summary>
+                <ul className="rule-list">
+                  {factor.evidenceIds
+                    .flatMap((id) => evidence.filter((fact) => fact.id === id))
+                    .map((fact) => (
+                      <EvidenceItem key={fact.id} fact={fact} />
+                    ))}
+                </ul>
+              </details>
+            )}
+          </dd>
+          <dd className="text-xs tabular-nums text-ink-3">
+            {factor.score === null
+              ? `unknown · w${factor.weight}`
+              : `${factor.score === 1 ? "match" : factor.score === 0 ? "no match" : factor.score.toFixed(2)} · w${factor.weight}`}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const qualityLabel: Record<Evidence["quality"], string> = {
+  confirmed: "Confirmed",
+  pending: "Pending review",
+  stale: "Stale",
+  disputed: "Disputed",
+};
+
+/** One evidence fact with origin, date and source link. */
+export function EvidenceItem({
+  fact,
+  marked,
+}: {
+  fact: Evidence;
+  marked?: boolean;
+}) {
+  return (
+    <li className="py-3">
+      <p className={`editorial text-[15px] ${marked ? "" : "text-ink"}`}>
+        <span className={marked ? "evidence-mark" : undefined}>
+          {fact.summary}
+        </span>
+      </p>
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
+        <span className="num">{fact.id}</span>
+        <span>
+          {fact.origin === "public"
+            ? "Public source"
+            : fact.origin === "cv"
+              ? "From your CV"
+              : "Entered by you"}
+        </span>
+        <span
+          className={fact.quality === "confirmed" ? "text-accent" : "text-mark"}
+        >
+          {qualityLabel[fact.quality]}
+        </span>
+        {fact.checkedAt && (
+          <span className="num">checked {fact.checkedAt}</span>
+        )}
+        {fact.url && (
+          <SourceLink href={fact.url}>{fact.locator ?? "Source"}</SourceLink>
+        )}
+      </p>
+    </li>
+  );
+}
+
+export function SourceLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-0.5 font-medium text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-accent hover:decoration-accent"
+    >
+      {children}
+      <ArrowUpRight aria-hidden className="size-3" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+export function Monogram({ name, size = 40 }: { name: string; size?: number }) {
+  const initials = name
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("");
+  return (
+    <span
+      aria-hidden
+      className="headline inline-flex shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-ink-2"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
+    >
+      {initials}
+    </span>
+  );
+}
