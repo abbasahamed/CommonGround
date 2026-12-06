@@ -443,6 +443,11 @@
     display: none;
   }
   @media (max-width: 47.999rem) {
+    .directory-row-link {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+    }
     .workspace-shell
       main
       :where(a, button, input, select, textarea, summary):focus-visible {
@@ -972,6 +977,9 @@
   }
   .studio-evidence {
     padding-block: 0;
+  }
+  .studio-evidence[open] {
+    padding-bottom: 16px;
   }
   .studio-tools > section {
     border: 1px solid var(--line);

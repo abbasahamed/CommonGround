@@ -237,7 +237,7 @@ export function TrackerScreen() {
                         { scroll: false },
                       )
                     }
-                    className={`min-h-10 rounded-lg px-2.5 text-[13px] font-semibold ${filter === value ? "bg-accent-soft text-accent" : "text-ink-3 hover:text-ink"}`}
+                    className={`min-h-11 min-w-11 rounded-lg px-3 text-[13px] font-semibold ${filter === value ? "bg-accent-soft text-accent" : "text-ink-3 hover:text-ink"}`}
                   >
                     {label}
                   </button>
@@ -245,7 +245,7 @@ export function TrackerScreen() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+              <label className="relative min-w-0 w-full flex-1 sm:min-w-[14rem] sm:max-w-xs">
                 <span className="sr-only">
                   Filter by founder, company or subject
                 </span>
@@ -308,7 +308,7 @@ export function TrackerScreen() {
                           <Link
                             href={`/app/founder/?id=${event.founderId}`}
                             prefetch={false}
-                            className="headline text-lg hover:text-accent hover:underline"
+                            className="headline inline-flex min-h-11 items-center text-lg hover:text-accent hover:underline sm:min-h-9"
                           >
                             {founder?.name ?? event.founderId}
                           </Link>
@@ -322,9 +322,20 @@ export function TrackerScreen() {
                           </p>
                         )}
                         <p className="num mt-1 text-xs text-ink-3">
-                          {draft
-                            ? `Draft rev ${draft.revision} (${draft.origin === "user_edited" ? "edited by you" : "template"}) · saved ${formatTime(draft.updatedAt)}`
-                            : `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`}
+                          {draft ? (
+                            <>
+                              Draft rev {draft.revision} (
+                              {draft.origin === "user_edited"
+                                ? "edited by you"
+                                : "template"}
+                              ) · saved{" "}
+                              <span className="whitespace-nowrap">
+                                {formatTime(draft.updatedAt)}
+                              </span>
+                            </>
+                          ) : (
+                            `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`
+                          )}
                         </p>
                       </div>
                       <div className="space-y-1 text-sm">
@@ -381,7 +392,7 @@ export function TrackerScreen() {
                         <Link
                           href={`/app/founder/?id=${event.founderId}`}
                           prefetch={false}
-                          className="btn btn-ghost"
+                          className="btn btn-ghost -ml-2.5 sm:ml-0"
                         >
                           Founder profile
                         </Link>

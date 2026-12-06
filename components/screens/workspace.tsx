@@ -45,10 +45,16 @@ export function WorkspaceScreen() {
   );
   const [recommendations] = useAdapter<Recommendation[]>(
     () =>
-      profile
-        ? workspace().discovery.list(profile)
-        : Promise.resolve({ state: "empty", message: "No active profile." }),
-    [profile?.id, profile?.revision],
+      profileState.state === "loading"
+        ? new Promise<never>(() => {})
+        : profile
+          ? workspace().discovery.list(profile)
+          : Promise.resolve({ state: "empty", message: "No active profile." }),
+    [
+      profileState.state === "loading" ? "loading" : "settled",
+      profile?.id,
+      profile?.revision,
+    ],
   );
 
   const allEvents = events.state === "ready" ? events.data : [];
@@ -87,40 +93,60 @@ export function WorkspaceScreen() {
     profile?.evidence.filter((fact) => fact.quality === "pending").length ?? 0;
   const incompleteProfile = Boolean(profile && ranked.length === 0);
 
-  const profileStatusText = !profile
-    ? "No active profile"
-    : pendingCount > 0 && ranked.length === 0
-      ? `${confirmedCount} confirmed · ${pendingCount} awaiting confirmation`
-      : ranked.length > 0
-        ? `Ready · ${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"}`
-        : `${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"} · needs overlap`;
+  const profileStatusText =
+    profileState.state === "loading"
+      ? "Checking saved profile…"
+      : profileState.state === "error"
+        ? "Local storage unavailable"
+        : !profile
+          ? "No active profile"
+          : pendingCount > 0 && ranked.length === 0
+            ? `${confirmedCount} confirmed · ${pendingCount} awaiting confirmation`
+            : ranked.length > 0
+              ? `Ready · ${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"}`
+              : `${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"} · needs overlap`;
 
-  const nextAction = !profile
-    ? {
-        heading: "Start with your profile",
-        copy: "Import a CV PDF, enter your background manually, or explore with a clearly labeled synthetic sample.",
-        href: "/app/profile/",
-        cta: "Create or import profile",
-      }
-    : incompleteProfile
+  const nextAction =
+    profileState.state === "loading"
       ? {
-          heading:
-            pendingCount > 0
-              ? "Confirm your pending facts"
-              : "Add confirmed profile details",
-          copy:
-            pendingCount > 0
-              ? `You have ${pendingCount} extracted or edited fact${pendingCount === 1 ? "" : "s"} awaiting confirmation. Only confirmed facts rank founders.`
-              : "Add confirmed skills, projects, preferred roles, or industries to score and rank founders.",
-          href: "/app/profile/",
-          cta: "Complete profile",
-        }
-      : {
-          heading: `${ranked.length} ranked founder${ranked.length === 1 ? "" : "s"} ready`,
-          copy: "Inspect the source evidence behind each match, review contact routes, and prepare a grounded introduction.",
+          heading: "Checking your workspace",
+          copy: "Loading your active profile and local progress in this browser.",
           href: "/app/discover/",
           cta: "Open discovery",
-        };
+        }
+      : profileState.state === "error"
+        ? {
+            heading: "Local profile unavailable",
+            copy: profileState.error.message,
+            href: "/app/profile/",
+            cta: "Check profile",
+          }
+        : !profile
+          ? {
+              heading: "Start with your profile",
+              copy: "Import a CV PDF, enter your background manually, or explore with a clearly labeled synthetic sample.",
+              href: "/app/profile/",
+              cta: "Create or import profile",
+            }
+          : incompleteProfile
+            ? {
+                heading:
+                  pendingCount > 0
+                    ? "Confirm your pending facts"
+                    : "Add confirmed profile details",
+                copy:
+                  pendingCount > 0
+                    ? `You have ${pendingCount} extracted or edited fact${pendingCount === 1 ? "" : "s"} awaiting confirmation. Only confirmed facts rank founders.`
+                    : "Add confirmed skills, projects, preferred roles, or industries to score and rank founders.",
+                href: "/app/profile/",
+                cta: "Complete profile",
+              }
+            : {
+                heading: `${ranked.length} ranked founder${ranked.length === 1 ? "" : "s"} ready`,
+                copy: "Inspect the source evidence behind each match, review contact routes, and prepare a grounded introduction.",
+                href: "/app/discover/",
+                cta: "Open discovery",
+              };
 
   return (
     <div>
@@ -143,7 +169,7 @@ export function WorkspaceScreen() {
             <Link className="btn btn-primary" href={nextAction.href}>
               {nextAction.cta} <ArrowRight aria-hidden size={16} />
             </Link>
-            {!profile &&
+            {profileState.state === "empty" &&
               sampleCandidates.map((sample) => (
                 <button
                   key={sample.id}
@@ -180,8 +206,12 @@ export function WorkspaceScreen() {
           <UserRound aria-hidden size={20} />
           <h2 className="headline text-lg">Candidate profile</h2>
           <p className="break-words text-sm font-medium text-ink">
-            {profile?.displayName.replace("Synthetic candidate · ", "") ??
-              "No active profile"}
+            {profileState.state === "loading"
+              ? "Loading profile…"
+              : profileState.state === "error"
+                ? "Unavailable"
+                : (profile?.displayName.replace("Synthetic candidate · ", "") ??
+                  "No active profile")}
             {profile && isSample(profile) && (
               <span className="text-mark"> (synthetic)</span>
             )}
@@ -242,7 +272,7 @@ export function WorkspaceScreen() {
             {ranked.length > 0 && (
               <Link
                 href="/app/discover/"
-                className="text-xs font-semibold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline sm:min-h-9"
               >
                 View all {ranked.length} ranked
               </Link>
@@ -252,6 +282,17 @@ export function WorkspaceScreen() {
           {profileState.state === "loading" ||
           recommendations.state === "loading" ? (
             <Loading label="Checking recommendations" />
+          ) : profileState.state === "error" ? (
+            <div className="pt-4">
+              <ErrorNotice
+                error={profileState.error}
+                action={
+                  <Link className="btn btn-secondary" href="/app/profile/">
+                    Check profile
+                  </Link>
+                }
+              />
+            </div>
           ) : recommendations.state === "error" ? (
             <div className="pt-4">
               <ErrorNotice error={recommendations.error} />
@@ -302,7 +343,7 @@ export function WorkspaceScreen() {
                         <Link
                           href={`/app/founder/?id=${founder.id}`}
                           prefetch={false}
-                          className="headline text-base hover:text-accent hover:underline"
+                          className="headline inline-flex min-h-11 items-center text-base hover:text-accent hover:underline sm:min-h-9"
                         >
                           {founder.name}
                         </Link>
@@ -320,7 +361,7 @@ export function WorkspaceScreen() {
                       <Link
                         href={`/app/studio/?id=${founder.id}`}
                         prefetch={false}
-                        className="btn btn-ghost min-h-9 shrink-0 text-xs"
+                        className="btn btn-ghost min-h-11 shrink-0 text-xs sm:min-h-10"
                       >
                         <PenLine aria-hidden className="size-3.5" />
                         {hasDraft ? "Resume draft" : "Draft"}
@@ -341,7 +382,7 @@ export function WorkspaceScreen() {
               </h2>
               <Link
                 href="/app/tracker/?show=drafts"
-                className="text-xs font-semibold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline sm:min-h-9"
               >
                 All in tracker
               </Link>
@@ -378,8 +419,7 @@ export function WorkspaceScreen() {
                         </div>
                         <a
                           href={`/app/studio/?id=${draft.founderId}#draft=${draft.id}`}
-
-                          className="btn btn-secondary min-h-9 shrink-0 px-3 text-xs"
+                          className="btn btn-secondary min-h-11 shrink-0 px-3 text-xs sm:min-h-10"
                         >
                           <FileText aria-hidden className="size-3.5" /> Resume
                           draft
@@ -403,7 +443,7 @@ export function WorkspaceScreen() {
               </h2>
               <Link
                 href="/app/tracker/"
-                className="text-xs font-semibold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline sm:min-h-9"
               >
                 Open tracker
               </Link>

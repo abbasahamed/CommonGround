@@ -26,6 +26,7 @@ import {
 } from "../ui";
 import {
   isSample,
+  sampleCandidates,
   useActiveProfile,
   useAdapter,
   workspace,
@@ -51,9 +52,9 @@ const attributionCopy: Record<Contact["attribution"], [string, string]> = {
 };
 const routingCopy: Record<Contact["routing"], string> = {
   mx_present:
-    "Company domain publishes mail servers (MX). This says nothing about any individual mailbox.",
+    "Company domain publishes mail servers (MX). This does not confirm any individual mailbox, catch-all acceptance or deliverability.",
   implicit_possible:
-    "Domain may accept mail implicitly. Individual mailboxes are unknown.",
+    "Domain may accept mail implicitly. Individual mailboxes and catch-all rules are unknown.",
   no_route: "Domain publishes no mail route.",
   unknown: "Mail routing not checked.",
 };
@@ -66,13 +67,13 @@ function appropriatenessNote(contact: Contact): string {
       return "Founder-published business email. Suitable for direct introductions once reviewed; mailbox deliverability remains unknown.";
     if (contact.channel === "form")
       return "Founder-authored contact form. Suitable for direct enquiries; no email address is published.";
-    return "Public profile authored by the founder, not a direct mailbox. Useful for reading their work before outreach.";
+    return "Public profile authored by the founder, not a confirmed email inbox. Useful for reading their work before outreach.";
   }
   if (contact.channel === "careers")
-    return "Company application route for formal roles, not a direct founder introduction.";
+    return "Company careers portal for formal role applications — not a direct founder introduction and does not verify current openings.";
   if (contact.channel === "profile") {
     if (contact.sourceUrl?.includes("github.com/"))
-      return "Public open-source repository for technical context or code contributions, not an introduction or internship inbox.";
+      return "Public open-source repository for reviewing technical work (external contribution policies vary); not an introduction or internship inbox.";
     return "Official company channel for public updates, not a direct introduction or internship inbox.";
   }
   if (/\b(?:support|help)\b/i.test(contact.purpose ?? ""))
@@ -143,8 +144,8 @@ function ContactRow({
           : appropriatenessNote(contact)}
       </p>
       {contact.sourceUrl && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <SourceLink href={contact.sourceUrl}>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <SourceLink standalone href={contact.sourceUrl}>
             {actionLabel(contact, fallbackOwner)}
           </SourceLink>
           {sourceFact?.locator && (
@@ -161,14 +162,21 @@ function ContactRow({
 export function FounderScreen() {
   const id = useSearchParams().get("id") ?? "";
   const from = useSearchParams().get("from");
-  const { profile } = useActiveProfile();
+  const { profile, state: profileState, select } = useActiveProfile();
   const [detail] = useAdapter<FounderDetail>(
     () => workspace().discovery.detail(id),
     [id],
   );
   const [rows] = useAdapter<Recommendation[]>(
-    () => workspace().discovery.list(profile),
-    [profile?.id, profile?.revision],
+    () =>
+      profileState.state === "loading"
+        ? new Promise<never>(() => {})
+        : workspace().discovery.list(profile),
+    [
+      profileState.state === "loading" ? "loading" : "settled",
+      profile?.id,
+      profile?.revision,
+    ],
   );
   const back = `/app/discover/${from ? `?${from}` : ""}`;
 
@@ -249,14 +257,47 @@ export function FounderScreen() {
             </p>
           </div>
         </div>
-        <div className="flex flex-col items-start gap-3 lg:items-end">
-          <Link
-            href={`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`}
-            className="btn btn-primary h-12 px-5 text-[15px]"
-          >
-            <PenLine aria-hidden className="size-4" /> Draft introduction
-          </Link>
-          <p className="text-xs text-ink-3">Opens a reviewable draft.</p>
+        <div className="flex flex-col items-start gap-2.5 lg:items-end">
+          {profileState.state === "loading" ? (
+            <>
+              <button
+                type="button"
+                disabled
+                className="btn btn-secondary h-12 px-5 text-[15px]"
+              >
+                Checking profile…
+              </button>
+              <p className="text-xs text-ink-3">
+                Checking active profile before drafting.
+              </p>
+            </>
+          ) : profile ? (
+            <>
+              <Link
+                href={`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`}
+                className="btn btn-primary h-12 px-5 text-[15px]"
+              >
+                <PenLine aria-hidden className="size-4" /> Draft introduction
+              </Link>
+              <p className="text-xs text-ink-3">
+                Review sources below, then tailor a draft.
+              </p>
+            </>
+          ) : (
+            <>
+              <Link
+                href={`/app/profile/?next=${encodeURIComponent(`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`)}`}
+                className="btn btn-primary h-12 px-5 text-[15px]"
+              >
+                <PenLine aria-hidden className="size-4" /> Set up profile to
+                draft
+              </Link>
+              <p className="max-w-xs text-xs text-ink-2 lg:text-right">
+                Drafts only cite confirmed candidate facts. Select a sample or
+                save your profile first.
+              </p>
+            </>
+          )}
         </div>
       </header>
 
@@ -269,7 +310,9 @@ export function FounderScreen() {
                   Match explanation
                 </h2>
                 <p className="text-sm text-ink-2">
-                  {profile ? (
+                  {profileState.state === "loading" ? (
+                    "Checking active profile…"
+                  ) : profile ? (
                     <>
                       Against {profile.displayName}
                       {isSample(profile) && (
@@ -277,31 +320,77 @@ export function FounderScreen() {
                       )}
                       .
                     </>
+                  ) : profileState.state === "error" ? (
+                    "Active profile could not be loaded."
                   ) : (
                     "No profile selected, so nothing is scored."
                   )}
                 </p>
+                {row && row.fit !== null && row.coverage < 0.5 && (
+                  <p className="mt-1.5 text-xs text-mark">
+                    Conditional fit ({Math.round(row.fit)}) reflects only{" "}
+                    {Math.round(row.coverage * 100)}% checked factor weight —
+                    high fit on sparse evidence does not imply high confidence
+                    or hiring odds.
+                  </p>
+                )}
               </div>
               {row && (
                 <FitMeter fit={row.fit} coverage={row.coverage} size="lg" />
               )}
             </div>
-            {rows.state === "loading" && <Loading label="Scoring" />}
-            {row && (
+            {(profileState.state === "loading" || rows.state === "loading") && (
+              <Loading label="Checking match" />
+            )}
+            {profileState.state === "error" && (
+              <ErrorNotice
+                error={profileState.error}
+                action={
+                  <Link
+                    className="btn btn-secondary"
+                    href={`/app/profile/?next=${encodeURIComponent(`/app/founder/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`)}`}
+                  >
+                    Check profile
+                  </Link>
+                }
+              />
+            )}
+            {profile && row && (
               <FactorTable
                 factors={row.factors}
                 evidence={[...evidence, ...(profile?.evidence ?? [])]}
               />
             )}
-            {!profile && (
+            {profileState.state === "empty" && (
               <Notice
                 title="Choose a profile to see the match"
                 action={
-                  <Link className="btn btn-secondary" href="/app/profile/">
-                    Open profile
-                  </Link>
+                  <>
+                    {sampleCandidates.map((sample) => (
+                      <button
+                        key={sample.id}
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => select(sample.id)}
+                      >
+                        {sample.displayName.replace(
+                          "Synthetic candidate · ",
+                          "Sample: ",
+                        )}
+                      </button>
+                    ))}
+                    <Link
+                      className="btn btn-ghost"
+                      href={`/app/profile/?next=${encodeURIComponent(`/app/founder/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`)}`}
+                    >
+                      Open profile
+                    </Link>
+                  </>
                 }
-              />
+              >
+                Choose a synthetic sample for immediate scoring or create a
+                personal profile to preserve your match context.
+              </Notice>
             )}
           </section>
 
@@ -359,8 +448,8 @@ export function FounderScreen() {
               <Notice title="No sourced background yet" />
             )}
             {founder.profileUrl && (
-              <p className="mt-3 text-sm">
-                <SourceLink href={founder.profileUrl}>
+              <p className="mt-2 text-sm">
+                <SourceLink standalone href={founder.profileUrl}>
                   Public profile
                 </SourceLink>
               </p>
@@ -381,8 +470,8 @@ export function FounderScreen() {
               </p>
             )}
             {outreach.primaryRoute?.sourceUrl && (
-              <p className="mt-2 text-sm">
-                <SourceLink href={outreach.primaryRoute.sourceUrl}>
+              <p className="mt-1 text-sm">
+                <SourceLink standalone href={outreach.primaryRoute.sourceUrl}>
                   {actionLabel(
                     outreach.primaryRoute,
                     outreach.primaryRoute.scope === "founder"

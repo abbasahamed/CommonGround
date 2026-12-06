@@ -52,13 +52,17 @@ test("leaves unsectioned ambiguity and unsupported assertions for manual entry",
   expect(result).toEqual({ displayName: undefined, facts: [] });
 });
 
-test("strips URLs from valid project descriptions while excluding standalone links and negative assertions from demonstrated accomplishments", () => {
+test("strips URLs and link-wrapper artifacts cleanly while preserving valid project text and sourceLine", () => {
   const result = suggestResume([
     [
       "Projects",
       "Built a Kubernetes collector https://github.com/example/project",
       "[API contract tool](https://example.com) for local testing",
-      "Project: API testing tool — https://example.com",
+      "Deployed Kubernetes webhook checker (live at https://demo.example.com/hook).",
+      "Built URL shortener (available at https://short.example.com).",
+      "Created CLI linter (repo: https://github.com/example/linter).",
+      "Implemented telemetry demo (demo: https://telemetry.example.com) in Go.",
+      "Project: API testing tool — live demo: https://example.com",
       "https://github.com/example",
       "founder@gmail.com",
       "Did not build a Kubernetes collector https://example.com",
@@ -67,7 +71,14 @@ test("strips URLs from valid project descriptions while excluding standalone lin
   expect(result.facts.map((f) => [f.group, f.summary])).toEqual([
     ["projects", "Built a Kubernetes collector"],
     ["projects", "API contract tool for local testing"],
+    ["projects", "Deployed Kubernetes webhook checker."],
+    ["projects", "Built URL shortener."],
+    ["projects", "Created CLI linter."],
+    ["projects", "Implemented telemetry demo in Go."],
     ["projects", "Project: API testing tool"],
     ["projects", "Did not build a Kubernetes collector"],
   ]);
+  expect(result.facts[2].sourceLine).toBe(
+    "Deployed Kubernetes webhook checker (live at https://demo.example.com/hook).",
+  );
 });

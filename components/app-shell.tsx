@@ -57,8 +57,10 @@ function ProfileChip() {
         {profile
           ? profile.displayName.replace("Synthetic candidate · ", "")
           : state.state === "loading"
-            ? "…"
-            : "No profile yet"}
+            ? "Loading…"
+            : state.state === "error"
+              ? "Unavailable"
+              : "No profile yet"}
       </span>
       {isSample(profile) && (
         <span className="mt-0.5 block text-xs text-mark">Synthetic sample</span>

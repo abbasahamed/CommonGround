@@ -2,6 +2,7 @@
 
 import { FileUp, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 
 import type { CandidateProfile, Evidence } from "../../src/domain/contracts";
@@ -140,6 +141,9 @@ function toProfile(form: Form, revision: number): CandidateProfile {
 }
 
 export function ProfileScreen() {
+  const params = useSearchParams();
+  const nextRaw = params.get("next") ?? "";
+  const safeNext = /^\/app\/[\w/?=&%-]*$/.test(nextRaw) ? nextRaw : null;
   const active = useActiveProfile();
   const [stored, reload, setStored] = useAdapter<CandidateProfile>(
     () => workspace().profile.get(PERSONAL_ID),
@@ -315,13 +319,13 @@ export function ProfileScreen() {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-sm text-ink-3">
+          <p className="mt-2 text-sm text-ink-3">
             Samples are{" "}
             <span className="text-mark">synthetic and read-only</span>.{" "}
             {active.profile?.mode === "sample" && (
               <button
                 type="button"
-                className="font-semibold text-ink underline underline-offset-2 hover:text-accent"
+                className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2 hover:text-accent sm:min-h-9"
                 onClick={() => {
                   setForm(toForm(active.profile));
                   setFeedback({
@@ -334,6 +338,17 @@ export function ProfileScreen() {
               </button>
             )}
           </p>
+          {safeNext && active.profile && (
+            <p className="mt-2">
+              <Link className="btn btn-primary" href={safeNext}>
+                Continue with{" "}
+                {active.profile.displayName.replace(
+                  "Synthetic candidate · ",
+                  "",
+                )}
+              </Link>
+            </p>
+          )}
         </div>
       </section>
 
@@ -449,10 +464,10 @@ export function ProfileScreen() {
                   <option value="collaboration">Explore collaboration</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
-                  className="size-4 accent-[var(--accent)]"
+                  className="size-5 shrink-0 accent-[var(--accent)]"
                   checked={form.remote}
                   onChange={(event) => update({ remote: event.target.checked })}
                 />
@@ -511,11 +526,11 @@ export function ProfileScreen() {
                               {fact.origin === "cv" ? "from CV" : "manual"}
                             </span>
                             <label
-                              className={`flex items-center gap-1.5 text-sm ${fact.confirmed ? "text-accent" : "text-mark"}`}
+                              className={`flex min-h-11 cursor-pointer items-center gap-2 text-sm ${fact.confirmed ? "text-accent" : "text-mark"}`}
                             >
                               <input
                                 type="checkbox"
-                                className="size-4 accent-[var(--accent)]"
+                                className="size-5 shrink-0 accent-[var(--accent)]"
                                 checked={fact.confirmed}
                                 onChange={(e) =>
                                   setFact(fact.id, {
@@ -527,7 +542,7 @@ export function ProfileScreen() {
                             </label>
                             <button
                               type="button"
-                              className="btn btn-ghost min-h-9"
+                              className="btn btn-ghost min-h-11"
                               aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
                               onClick={() =>
                                 update({
@@ -598,10 +613,10 @@ export function ProfileScreen() {
             </span>
             {feedback?.tone === "good" && revision !== null && (
               <Link
-                href="/app/discover/"
-                className="btn btn-secondary min-h-9 px-3 text-xs"
+                href={safeNext ?? "/app/discover/"}
+                className="btn btn-secondary px-3 text-xs"
               >
-                Open discovery
+                {safeNext ? "Continue to draft" : "Open discovery"}
               </Link>
             )}
             <div className="w-full">
@@ -782,7 +797,7 @@ function ResumeImport({
                 <button
                   key={group}
                   type="button"
-                  className="btn btn-secondary min-h-9 text-[13px]"
+                  className="btn btn-secondary text-[13px]"
                   disabled={!selection}
                   onClick={() => {
                     onAdd(group, selection.replace(/\s+/g, " ").slice(0, 2000));
@@ -794,7 +809,7 @@ function ResumeImport({
               ))}
               <button
                 type="button"
-                className="btn btn-ghost min-h-9 text-[13px]"
+                className="btn btn-ghost text-[13px]"
                 onClick={() => setState({ kind: "idle" })}
               >
                 Discard text

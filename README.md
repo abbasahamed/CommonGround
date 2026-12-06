@@ -67,7 +67,7 @@ The production site deploys the static Next.js export (`output: "export"`, `out/
 
 ## Evidence, privacy and limits
 
-Sources include official product pages, founder-authored pages, company careers and support pages, public repositories, and passive DNS. Records separate scope, attribution, source date and domain routing. Contact alternatives provide context or a published route, with no guarantee that they reach the founder. The public catalog links to the one identified founder-published business email without redistributing the address. No mailbox deliverability was established.
+Sources include official product pages, founder-authored pages, company careers and support pages, public repositories, and passive DNS. Records separate scope, attribution, source date and domain routing. Contact alternatives provide context or a published route, with no guarantee that they reach the founder: founder public profiles are not confirmed direct inboxes, official careers pages do not verify open hiring, and public GitHub repositories are not assumed to accept external contributions unless stated there. The public catalog links to the one identified founder-published business email without redistributing the address. Passive MX checks establish domain-level mail servers only and do not imply catch-all policies or mailbox deliverability.
 
 Raw PDFs and full extracted text are transient; confirmed facts and drafts are stored locally without application-managed encryption at rest. Hosted self-test prepares an explicit user-reviewed handoff to a user-attested owned inbox and blocks catalog domains. A handoff event describes an attempt; only the user can report receipt. The application sends no founder emails.
 

@@ -338,7 +338,18 @@ function StudioEditor({
         <SaveState saved={saved} dirty={dirty} />
       </header>
 
-      {!profile ? (
+      {profileState.state === "error" ? (
+        <div className="mt-8">
+          <ErrorNotice
+            error={profileState.error}
+            action={
+              <Link className="btn btn-secondary" href="/app/profile/">
+                Check profile
+              </Link>
+            }
+          />
+        </div>
+      ) : !profile ? (
         <div className="mt-8">
           <Notice
             title="Choose a profile before drafting"
@@ -384,7 +395,11 @@ function StudioEditor({
             </h2>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
               <p>
-                Introduction to <strong>{founder.name}</strong>
+                Introduction to <strong>{founder.name}</strong> ·{" "}
+                <span className="text-ink-3">
+                  Edit freely, save a revision, and verify claims before
+                  self-testing.
+                </span>
               </p>
               <a
                 href="#evidence-h"
@@ -699,7 +714,7 @@ ${draft.body}`);
   }
 
   return (
-    <section aria-labelledby="test-h" className="border-t border-ink pt-4">
+    <section aria-labelledby="test-h">
       <h2 id="test-h" className="eyebrow mb-1 flex items-center gap-2">
         <ShieldCheck aria-hidden className="size-3.5" /> Self-test
       </h2>
@@ -716,10 +731,10 @@ ${draft.body}`);
                 : "Save the draft before reviewing."}
             </p>
           ) : (
-            <label className="mt-2 flex items-start gap-2">
+            <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5">
               <input
                 type="checkbox"
-                className="mt-1 size-4 accent-[var(--accent)]"
+                className="size-5 shrink-0 accent-[var(--accent)]"
                 checked={reviewed}
                 disabled={busy}
                 onChange={(event) => setReviewed(event.target.checked)}
@@ -755,10 +770,10 @@ ${draft.body}`);
               onChange={(event) => setAddress(event.target.value)}
             />
           </label>
-          <label className="mt-2 flex items-start gap-2">
+          <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5">
             <input
               type="checkbox"
-              className="mt-1 size-4 accent-[var(--accent)]"
+              className="size-5 shrink-0 accent-[var(--accent)]"
               checked={owns}
               disabled={!approved || busy || !!approval}
               onChange={(event) => setOwns(event.target.checked)}

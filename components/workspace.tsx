@@ -10,6 +10,7 @@ import { sampleCandidates } from "../src/fixtures/candidates";
 import {
   ACTIVE_PROFILE,
   PROFILE_CHANGE,
+  useHydrated,
   useLocal,
   writeLocal,
 } from "./local-pointers";
@@ -35,47 +36,74 @@ export function evidenceFor(ids: readonly string[]) {
   return catalog.evidence.filter((item) => ids.includes(item.id));
 }
 
-/** Runs an adapter request, starting in loading, and exposes a reload. */
+/** Runs an adapter request, starting in loading per dep tuple, and exposes a reload. */
 export function useAdapter<T>(
   request: () => Promise<AdapterState<T>>,
   deps: readonly unknown[],
 ) {
-  const [state, setState] = useState<AdapterState<T>>({ state: "loading" });
   const [tick, setTick] = useState(0);
+  const depKey = JSON.stringify([...deps, tick]);
+  const [settled, setSettled] = useState<{
+    key: string;
+    result: AdapterState<T>;
+  }>();
   useEffect(() => {
     let live = true;
     request()
-      .then((result) => live && setState(result))
+      .then((result) => live && setSettled({ key: depKey, result }))
       .catch(
         () =>
           live &&
-          setState({
-            state: "error",
-            error: { code: "unavailable", message: "The request failed." },
+          setSettled({
+            key: depKey,
+            result: {
+              state: "error",
+              error: { code: "unavailable", message: "The request failed." },
+            },
           }),
       );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [depKey]);
+  const state: AdapterState<T> =
+    settled?.key === depKey ? settled.result : { state: "loading" };
   const reload = useCallback(() => setTick((value) => value + 1), []);
+  const setState = useCallback(
+    (next: AdapterState<T>) => setSettled({ key: depKey, result: next }),
+    [depKey],
+  );
   return [state, reload, setState] as const;
 }
 
 /** The profile used for ranking and drafting: a labeled sample or a saved personal one. */
 export function useActiveProfile() {
+  const hydrated = useHydrated();
   const id = useLocal(ACTIVE_PROFILE);
   const change = useLocal(PROFILE_CHANGE);
-  const [state] = useAdapter<CandidateProfile>(
+  const sample =
+    hydrated && id
+      ? sampleCandidates.find((item) => item.id === id)
+      : undefined;
+  const shouldFetch = Boolean(hydrated && id && !sample);
+  const [fetched] = useAdapter<CandidateProfile>(
     () =>
-      id
+      shouldFetch && id
         ? workspace().profile.get(id)
         : Promise.resolve({ state: "empty", message: "No profile selected." }),
-    [id, change],
+    [hydrated, id, change, !!sample],
   );
+  const state: AdapterState<CandidateProfile> = !hydrated
+    ? { state: "loading" }
+    : !id
+      ? { state: "empty", message: "No profile selected." }
+      : sample
+        ? { state: "ready", data: sample }
+        : fetched;
   return {
-    id,
+    id: hydrated ? id : null,
+    hydrated,
     state,
     profile: state.state === "ready" ? state.data : undefined,
     select: (next: string | null) => writeLocal(ACTIVE_PROFILE, next),

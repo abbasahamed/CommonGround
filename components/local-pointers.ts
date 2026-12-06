@@ -32,6 +32,17 @@ function subscribe(listener: () => void) {
   };
 }
 
+const noop = () => () => {};
+
+/** True only after client mount; stays false during SSR/prerender. */
+export function useHydrated() {
+  return useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+}
+
 export function useLocal(key: string) {
   return useSyncExternalStore(
     subscribe,

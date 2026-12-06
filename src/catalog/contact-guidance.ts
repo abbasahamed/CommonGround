@@ -95,11 +95,11 @@ export function recommendedOutreachPath(
   if (intent === "internship" && careers) {
     return {
       category: "CAREER ROUTE",
-      heading: "Start with the official careers page",
+      heading: "Start with the official careers portal",
       guidance:
-        "Start with the official careers page. This is the company's designated application channel.",
+        "Use the company's official careers page for formal applications. Listing a careers link does not verify current openings for your role.",
       secondaryNote: founderProfile
-        ? "Use the founder's public profile to read their technical work; direct messaging availability is unverified."
+        ? "Use the founder's public profile to read their technical work; it is not a confirmed direct inbox."
         : undefined,
       primaryRoute: careers,
     };
@@ -128,9 +128,9 @@ export function recommendedOutreachPath(
   if (intent === "collaboration" && communityRepo) {
     return {
       category: "COMMUNITY ROUTE",
-      heading: "Open-source project channel",
+      heading: "Open-source project repository",
       guidance:
-        "Explore the project's contribution guidelines if you are genuinely interested in contributing. Do not post unsolicited pitches in issues.",
+        "Review the repository and any published guidelines to inspect technical work. Accepting external contributions is unverified unless stated there; do not post unsolicited pitches in issues.",
       primaryRoute: communityRepo,
     };
   }
@@ -140,9 +140,9 @@ export function recommendedOutreachPath(
       category: "PROFESSIONAL PROFILE",
       heading: "Founder-authored public profile",
       guidance:
-        "Use this profile to understand the founder's technical work. Contact availability has not been established.",
+        "Public profile authored by the founder, not a confirmed email inbox. Read their technical work for context; direct reply availability is unverified.",
       secondaryNote: careers
-        ? "A separate official careers page is also listed below for role applications."
+        ? "A separate official careers portal is listed below for formal applications (active hiring is not verified)."
         : undefined,
       primaryRoute: founderProfile,
     };
@@ -153,7 +153,7 @@ export function recommendedOutreachPath(
       category: "CAREER ROUTE",
       heading: "Official company careers portal",
       guidance:
-        "Start with the official careers page. This is the company's designated application channel.",
+        "Use the company's official careers page for formal role applications. Listing a careers link does not verify current openings.",
       primaryRoute: careers,
     };
   }

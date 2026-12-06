@@ -131,7 +131,15 @@ export function FitMeter({
   return (
     <div className={size === "lg" ? "w-28 shrink-0 sm:w-36" : "w-24"}>
       <p
-        className={`tabular-nums leading-none ${size === "lg" ? "text-3xl sm:text-4xl font-semibold" : "text-2xl font-semibold"} ${fit === null ? "text-ink-3" : "text-ink"}`}
+        className={`tabular-nums leading-none ${
+          fit === null
+            ? size === "lg"
+              ? "text-xl sm:text-2xl font-semibold text-ink-3"
+              : "text-base font-semibold text-ink-3"
+            : size === "lg"
+              ? "text-3xl sm:text-4xl font-semibold text-ink"
+              : "text-2xl font-semibold text-ink"
+        }`}
       >
         {fit === null ? (
           "Unranked"
@@ -158,6 +166,20 @@ export function FitMeter({
   );
 }
 
+function factorBadge(factor: MatchingFactor) {
+  const w = `${factor.weight}% weight`;
+  if (factor.score === null) return `Not established · ${w}`;
+  if (factor.score === 1) {
+    return factor.factor === "skills"
+      ? `Exact match · ${w}`
+      : `Direct match · ${w}`;
+  }
+  if (factor.score === 0) return `No match · ${w}`;
+  if (factor.factor === "skills") return `Related work · ${w}`;
+  if (factor.factor === "role") return `Broad match · ${w}`;
+  return `Partial match · ${w}`;
+}
+
 /** Five-factor breakdown: scored, unmatched and unknown are distinct. */
 export function FactorTable({
   factors,
@@ -171,7 +193,7 @@ export function FactorTable({
       {factors.map((factor) => (
         <div
           key={factor.factor}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-3 sm:grid-cols-[6rem_minmax(0,1fr)_auto]"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
         >
           <dt className="text-sm font-semibold">
             {factorLabel[factor.factor]}
@@ -180,7 +202,7 @@ export function FactorTable({
             {factor.reason}
             {!!factor.evidenceIds.length && (
               <details className="mt-1">
-                <summary className="cursor-pointer text-xs text-accent">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-accent sm:min-h-9">
                   Match evidence
                 </summary>
                 <ul className="rule-list">
@@ -193,10 +215,8 @@ export function FactorTable({
               </details>
             )}
           </dd>
-          <dd className="text-xs tabular-nums text-ink-3">
-            {factor.score === null
-              ? `unknown · w${factor.weight}`
-              : `${factor.score === 1 ? "match" : factor.score === 0 ? "no match" : factor.score.toFixed(2)} · w${factor.weight}`}
+          <dd className="text-xs font-medium tabular-nums text-ink-3">
+            {factorBadge(factor)}
           </dd>
         </div>
       ))}
@@ -254,16 +274,18 @@ export function EvidenceItem({
 export function SourceLink({
   href,
   children,
+  standalone = false,
 }: {
   href: string;
   children: ReactNode;
+  standalone?: boolean;
 }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-0.5 font-medium text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-accent hover:decoration-accent"
+      className={`inline-flex items-center gap-0.5 font-medium text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-accent hover:decoration-accent ${standalone ? "min-h-11 py-1 sm:min-h-9" : ""}`}
     >
       {children}
       <ArrowUpRight aria-hidden className="size-3" />

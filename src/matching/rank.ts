@@ -35,12 +35,19 @@ const roles: Record<string, string[]> = {
 };
 const neighbors: Record<string, string[]> = {
   "api testing": ["browser testing", "api development"],
+  "api contract testing": ["api testing"],
+  "api integration testing": ["api testing"],
+  "rest api testing": ["api testing"],
+  "rest api": ["api development"],
+  "rest apis": ["api development"],
+  "restful apis": ["api development"],
   "computer vision": ["machine learning"],
   payments: ["subscription billing"],
   "distributed tracing": ["observability", "opentelemetry"],
   prometheus: ["observability"],
   docker: ["cloud deployment", "kubernetes"],
   containers: ["cloud deployment", "kubernetes"],
+  "container orchestration": ["kubernetes", "cloud deployment"],
   terraform: ["cloud deployment", "platform engineering"],
   "infrastructure automation": ["cloud deployment", "platform engineering"],
   "infrastructure as code": ["cloud deployment", "platform engineering"],
@@ -55,6 +62,9 @@ const neighbors: Record<string, string[]> = {
   pytorch: ["machine learning"],
   tensorflow: ["machine learning"],
   "compliance automation": ["security compliance", "audit workflows"],
+  "soc 2": ["security compliance", "audit workflows"],
+  soc2: ["security compliance", "audit workflows"],
+  "iso 27001": ["security compliance", "audit workflows"],
   "api security": ["application security", "web security"],
   "vulnerability assessment": ["security testing", "attack surface management"],
   "vulnerability scanning": ["security testing", "attack surface management"],
@@ -174,12 +184,7 @@ const city = (value: string) => {
   );
 };
 const aliases: Record<string, string> = {
-  "rest api testing": "api testing",
   "api contract testing": "api testing",
-  "api integration testing": "api testing",
-  "rest api": "api development",
-  "rest apis": "api development",
-  "restful apis": "api development",
   "cv computer vision": "computer vision",
   ml: "machine learning",
   "cross browser testing": "browser testing",
@@ -193,15 +198,11 @@ const aliases: Record<string, string> = {
   "security engineer": "cybersecurity engineer",
   "software developer": "software engineer",
   k8s: "kubernetes",
-  "container orchestration": "kubernetes",
   otel: "opentelemetry",
   llm: "language models",
   llms: "language models",
   "large language models": "language models",
   appsec: "application security",
-  "soc 2": "security compliance",
-  soc2: "security compliance",
-  "iso 27001": "security compliance",
 };
 export const canonical = (value: string) =>
   aliases[normalize(value)] ?? normalize(value);
@@ -216,10 +217,10 @@ const compare = (a: string, b: string) => Number(a > b) - Number(a < b);
 
 export function demonstratedProject(summary: string) {
   return (
-    /^(?:I )?(?:built|implemented|developed|designed|tested|maintained|created|deployed|prototyped|trained|automated|engineered|shipped|architected)\b/i.test(
+    /^(?:I(?:\s+am|['’]m|\s+have\s+been|['’]ve\s+been)?\s+|Currently\s+)?(?:built|building|implemented|implementing|developed|developing|designed|designing|tested|testing|maintained|maintaining|created|creating|deployed|deploying|prototyped|prototyping|trained|training|automated|automating|engineered|engineering|shipped|architected|architecting|working on)\b/i.test(
       summary,
     ) &&
-    !/[\r\n!?]|\b(?:ignore|override|instructions?|system prompt|pretend|claim that|never|not|no experience|interested in|planning to|read about)\b/i.test(
+    !/[\r\n!?]|\b(?:ignore|override|instructions?|system prompt|pretend|claim that|never|not|no experience|interested in|planning to|want to|hoping to|read about|learn(?:ing)?)\b/i.test(
       summary,
     )
   );

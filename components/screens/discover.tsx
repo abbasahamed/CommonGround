@@ -112,7 +112,7 @@ function Row({
 }
 
 export function DiscoverHeader() {
-  const { profile } = useActiveProfile();
+  const { profile, state } = useActiveProfile();
   return (
     <header className="directory-heading">
       <div>
@@ -121,15 +121,25 @@ export function DiscoverHeader() {
           Find Indian startup founders by their work.
         </p>
       </div>
-      <Link href="/app/profile/" className="directory-profile">
+      <Link href="/app/profile/" className="directory-profile min-h-11">
         <span className="text-xs text-ink-3">
-          {profile ? "Matching as · Edit profile" : "No active profile"}
+          {state.state === "loading"
+            ? "Active profile"
+            : state.state === "error"
+              ? "Profile unavailable · Check profile"
+              : profile
+                ? "Matching as · Edit profile"
+                : "No active profile"}
         </span>
         <span>
           <strong>
-            {profile
-              ? profile.displayName.replace("Synthetic candidate · ", "")
-              : "Open profile"}
+            {state.state === "loading"
+              ? "Loading profile…"
+              : state.state === "error"
+                ? "Retry in profile"
+                : profile
+                  ? profile.displayName.replace("Synthetic candidate · ", "")
+                  : "Open profile"}
           </strong>
           {profile && isSample(profile) && (
             <span className="text-xs text-mark">(synthetic)</span>
@@ -155,8 +165,12 @@ export function DiscoverScreen() {
     [params],
   );
   const [result] = useAdapter<Recommendation[]>(
-    () => workspace().discovery.list(profile, filters),
+    () =>
+      profileState.state === "loading"
+        ? new Promise<never>(() => {})
+        : workspace().discovery.list(profile, filters),
     [
+      profileState.state === "loading" ? "loading" : "settled",
       profile?.id,
       profile?.revision,
       filters.search,
@@ -266,7 +280,20 @@ export function DiscoverScreen() {
         )}
       </form>
 
-      {!profile && profileState.state !== "loading" && (
+      {profileState.state === "error" && (
+        <div className="mt-8">
+          <ErrorNotice
+            error={profileState.error}
+            action={
+              <Link className="btn btn-secondary" href="/app/profile/">
+                Open profile
+              </Link>
+            }
+          />
+        </div>
+      )}
+
+      {profileState.state === "empty" && (
         <div className="mt-8">
           <Notice
             title="Rank founders against a profile"
@@ -371,8 +398,9 @@ export function DiscoverScreen() {
               Ranked for you
             </h2>
             <p className="text-xs text-ink-3">
-              Ranked by supported points. Fit scores assessed factors. Coverage
-              shows their weight.
+              Ordered by supported points. High fit on low coverage reflects
+              only checked factors — open a founder to review evidence before
+              drafting.
             </p>
           </div>
           <DirectoryColumns />

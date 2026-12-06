@@ -31,7 +31,6 @@ const skillAliases: Record<string, string> = {
   reactjs: "React",
   "react.js": "React",
   "scikit-learn": "scikit-learn",
-  "api contract testing": "API testing",
 };
 const ignored =
   /^(?:summary|profile|about me|objective|certifications|languages|references|contact|publications)(?:\s*:.*)?$/i;
@@ -40,10 +39,18 @@ const contact = /@|(?:\+?\d[\d ()-]{8,}\d)/i;
 function stripUrls(value: string): string {
   return value
     .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "$1")
-    .replace(/\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "")
+    .replace(
+      /\(\s*(?:(?:live(?:\s+demo)?|available|repo(?:sitory)?|demo|source|code|link|url|site|website|hosted|deployed|see)\s*(?::|\bat\b|\bon\b)?\s*)*(?:https?:\/\/|www\.)[^)\s]*\s*\)/gi,
+      "",
+    )
     .replace(/https?:\/\/[^\s)>]+/gi, "")
     .replace(/\bwww\.[^\s)>]+/gi, "")
-    .replace(/\s*[—–-]\s*$/g, "")
+    .replace(
+      /(?:[—–|,-]\s*|\b)(?:live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url)\s*(?::|\bat\b)?\s*$/gi,
+      "",
+    )
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s*[—–|,-]+\s*(?=[.!?]?$)/g, "")
     .replace(/\s{2,}/g, " ")
     .replace(/\s+([,.;:])/g, "$1")
     .trim();

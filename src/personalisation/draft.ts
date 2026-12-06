@@ -69,18 +69,31 @@ function upperFirst(text: string): string {
 
 function rewriteConfirmedProject(summary: string): string {
   const clean = summary.trim().replace(/\.$/, "");
-  const match = clean.match(
+  const currently = clean.match(
+    /^Currently\s+(building|developing|implementing|designing|creating|maintaining|testing|training|automating|engineering|deploying|prototyping|architecting|working on)\b\s+(.+)$/i,
+  );
+  if (currently) {
+    return `I’m currently ${currently[1].toLowerCase()} ${currently[2]}.`;
+  }
+  const perfectProg = clean.match(
+    /^I(?:\s+have|['’]ve)\s+been\s+(building|developing|implementing|designing|creating|maintaining|testing|training|automating|engineering|deploying|prototyping|architecting|working on)\b\s+(.+)$/i,
+  );
+  if (perfectProg) {
+    return `I’ve been ${perfectProg[1].toLowerCase()} ${perfectProg[2]}.`;
+  }
+  const prog = clean.match(
+    /^(?:I(?:\s+am|['’]m)\s+)?(building|developing|implementing|designing|creating|maintaining|testing|training|automating|engineering|deploying|prototyping|architecting|working on)\b\s+(.+)$/i,
+  );
+  if (prog) {
+    return `I’m ${prog[1].toLowerCase()} ${prog[2]}.`;
+  }
+  const past = clean.match(
     /^(?:I\s+)?(built|implemented|developed|designed|tested|maintained|created|deployed|prototyped|trained|automated|engineered|shipped|architected)\b\s+(.+)$/i,
   );
-  if (match) {
-    const verb = match[1].toLowerCase();
-    const rest = match[2];
-    if (verb === "built" || verb === "created") {
-      return `I’ve been building ${rest}.`;
-    }
-    return `I recently ${verb} ${rest}.`;
+  if (past) {
+    return `I ${past[1].toLowerCase()} ${past[2]}.`;
   }
-  return `I worked on ${lowerFirst(clean)}.`;
+  return `My confirmed work includes ${lowerFirst(clean)}.`;
 }
 
 function buildOpening(
@@ -98,21 +111,24 @@ function buildOpening(
   if (verbLead) {
     const clause = `${verbLead[1][0].toLowerCase()}${verbLead[1].slice(1)} ${verbLead[2]}`;
     if (mode === "project") {
-      return `${company.name} caught my eye because it ${clause}, which overlaps closely with what I’ve been exploring.`;
+      return `Seeing how ${company.name} ${clause} caught my attention.`;
     }
     if (mode === "background") {
-      return `I noticed a shared background link alongside ${company.name}’s focus as it ${clause}.`;
+      return `I read about ${company.name} and how it ${clause}.`;
     }
     if (mode === "skill") {
-      return `I’ve been following how ${company.name} ${clause}, since that aligns with tools I use regularly.`;
+      return `I read about how ${company.name} ${clause}.`;
     }
-    return `I came across ${company.name} after seeing that it ${clause}.`;
+    return `I came across ${company.name} and saw that it ${clause}.`;
   }
   const lower = lowerFirst(desc);
   if (mode === "project") {
-    return `${company.name} stood out to me around ${lower}, closely matching a system I’ve been building.`;
+    return `${company.name} caught my eye for its ${lower}.`;
   }
-  return `I came across ${company.name} while exploring teams focused on ${lower}.`;
+  if (mode === "background") {
+    return `I read about ${company.name} and its ${lower}.`;
+  }
+  return `I came across ${company.name} and its ${lower}.`;
 }
 
 export function generateDraft(
@@ -239,23 +255,31 @@ export function generateDraft(
         )
       : undefined);
 
+  const adjTopic = topics.find((t) =>
+    skillsFactor?.reason.toLowerCase().includes(t.toLowerCase()),
+  );
   const proofFact =
     matchedProject ?? matchedBg ?? matchedSkill ?? matchedInterest;
   let proofText: string | undefined;
   if (matchedProject) {
     const baseSentence = rewriteConfirmedProject(matchedProject.summary);
+    const adjTarget = adjTopic ? humanizeTopic(adjTopic) : undefined;
     proofText = isAdjacent
-      ? `${baseSentence.replace(/\.$/, "")}, which connects closely to ${company.name}’s focus.`
+      ? `${baseSentence.replace(/\.$/, "")}, which relates to ${company.name}’s focus${adjTarget ? ` on ${adjTarget}` : ""}.`
       : baseSentence;
   } else if (matchedBg) {
-    proofText = `For context, my background includes ${matchedBg.summary.replace(/\.$/, "")}.`;
+    const cleanBg = matchedBg.summary.replace(/\.$/, "");
+    proofText = profile.education.includes(matchedBg.id)
+      ? `My academic background includes ${cleanBg}.`
+      : `My work experience includes ${cleanBg}.`;
   } else if (matchedSkill && matchedTopic) {
     const rawSkill = matchedSkill.summary.split(/[,;|]/)[0].trim();
+    const adjTarget = adjTopic ? humanizeTopic(adjTopic) : undefined;
     proofText = isAdjacent
-      ? `I have hands-on experience with ${humanizeTopic(rawSkill)}, which relates to your work at ${company.name}.`
-      : `I’ve been working hands-on with ${humanizeTopic(matchedTopic)} in my own technical work.`;
+      ? `My confirmed skills include ${humanizeTopic(rawSkill)}, which relates to ${company.name}’s work${adjTarget ? ` in ${adjTarget}` : ""}.`
+      : `My confirmed skills include ${humanizeTopic(matchedTopic)}.`;
   } else if (matchedInterest) {
-    proofText = `I’ve been studying ${matchedInterest.summary.replace(/\.$/, "")} alongside my coursework and personal reading.`;
+    proofText = `One technical area I’m exploring is ${lowerFirst(matchedInterest.summary.replace(/\.$/, ""))}.`;
   }
 
   const openingMode = matchedProject
@@ -294,7 +318,7 @@ export function generateDraft(
   } else if (intent === "advice") {
     ask =
       matchedProject && topicLabel
-        ? `Given what I’ve built around ${topicLabel}, what early architectural pitfall would you advise an engineer starting out to avoid?`
+        ? `Based on my work with ${topicLabel}, what early architectural pitfall would you advise an engineer starting out to avoid?`
         : `Looking back at the early technical build for ${company.name}, what judgment call would you approach differently today?`;
   } else if (intent === "learning") {
     ask = topicLabel
@@ -302,9 +326,9 @@ export function generateDraft(
       : `Is there a public engineering post or technical reference from ${company.name} you’d point a learner to?`;
   } else if (intent === "collaboration") {
     ask = hasOss
-      ? `I noticed ${company.name} maintains public repositories on GitHub—where are external contributors or technical bug reports most useful?`
+      ? `I noticed ${company.name} maintains public repositories on GitHub—are there particular technical areas or engineering notes worth studying first?`
       : topicLabel
-        ? `Are there any public benchmarks or technical discussions around ${topicLabel} where outside community feedback is useful?`
+        ? `Are there any public benchmarks or technical discussions around ${topicLabel} where community feedback is welcome?`
         : `Are there any public engineering discussions or community channels around ${company.name}’s work worth following closely?`;
   } else if (matchedProject && topicLabel) {
     ask = `What’s one real-world engineering constraint in ${topicLabel} that smaller projects usually miss?`;
@@ -327,7 +351,7 @@ export function generateDraft(
       ? `Quick question on ${topicLabel} at ${company.name}`
       : `Question on engineering at ${company.name}`;
   } else if (intent === "collaboration" && hasOss) {
-    subject = `Question on contributing to ${company.name}`;
+    subject = `Question on ${company.name}’s public GitHub repositories`;
   } else if (matchedProject && topicLabel) {
     subject = `${upperFirst(topicLabel)} project & a quick question — ${company.name}`;
   } else if (topicLabel) {
@@ -336,6 +360,9 @@ export function generateDraft(
     subject = `A technical question for ${company.name}`;
   }
 
+  const projectFirst = Boolean(matchedProject && proofFact && proofText);
+  const firstPara = projectFirst ? proofText : intro;
+  const secondPara = projectFirst ? intro : proofText;
   const claims = [
     { text: intro, evidenceIds: [(source ?? founderFact).id] },
     ...(proofFact && proofText
@@ -350,7 +377,13 @@ export function generateDraft(
     profileId: profile.id,
     profileRevision: profile.revision,
     subject,
-    body: [greeting, intro, proofText, ask, `Thanks,\n${profile.displayName}`]
+    body: [
+      greeting,
+      firstPara,
+      secondPara,
+      ask,
+      `Thanks,\n${profile.displayName}`,
+    ]
       .filter(Boolean)
       .join("\n\n"),
     origin: "template",
