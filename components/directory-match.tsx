@@ -9,10 +9,24 @@ export function DirectoryReason({ row }: { row: Recommendation }) {
     /^(Exact company product topic|Related company product work|Broad role-area alignment): (.+)\.$/,
   );
   const phrase = matchSummary?.[2] ?? factor.reason;
-  const summary = (phrase.charAt(0).toUpperCase() + phrase.slice(1)).replace(
-    /\b(api|ml|ai)\b/gi,
-    (acronym) => acronym.toUpperCase(),
-  );
+  const summary = (phrase.charAt(0).toUpperCase() + phrase.slice(1))
+    .replace(/\b(api|ml|ai|soc)\b/gi, (acronym) => acronym.toUpperCase())
+    .replace(
+      /\b(playwright|typescript|javascript|react|kubernetes|opentelemetry|postgresql|github)\b/gi,
+      (word) =>
+        ({
+          playwright: "Playwright",
+          typescript: "TypeScript",
+          javascript: "JavaScript",
+          react: "React",
+          kubernetes: "Kubernetes",
+          opentelemetry: "OpenTelemetry",
+          postgresql: "PostgreSQL",
+          github: "GitHub",
+        })[word.toLowerCase()] ?? word,
+    )
+    .replace(/\bnext\.?\s*js\b/gi, "Next.js")
+    .replace(/\bnode\.?\s*js\b/gi, "Node.js");
   return (
     <>
       <span className="block text-xs font-medium text-ink-3">
@@ -28,13 +42,23 @@ export function DirectoryReason({ row }: { row: Recommendation }) {
 export function DirectoryScore({ row }: { row: Recommendation }) {
   if (row.fit === null)
     return <span className="text-xs text-ink-3">Unranked</span>;
+  const fit = Math.round(row.fit);
   const coverage = Math.round(row.coverage * 100);
+  const qualifier =
+    coverage < 35
+      ? "Possible match"
+      : coverage < 50
+        ? "Limited evidence"
+        : undefined;
   return (
     <div className="directory-score">
+      {qualifier && (
+        <p className="mb-1 text-[11px] font-medium leading-none text-mark">
+          {qualifier}
+        </p>
+      )}
       <p className="flex items-baseline gap-1.5 leading-none">
-        <strong className="text-[17px] font-semibold">
-          {Math.round(row.fit)}
-        </strong>
+        <strong className="text-[17px] font-semibold">{fit}</strong>
         <span className="text-xs text-ink-3">fit</span>
       </p>
       <p className="mt-1 text-xs text-ink-2">{coverage}% coverage</p>

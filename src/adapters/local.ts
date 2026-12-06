@@ -168,6 +168,12 @@ export function createLocalAdapter(dbName?: string): WorkspaceAdapter {
         const match = rankFounders(catalog, parsed.data).find(
           (row) => row.founderId === id,
         );
+        const founderBackground = detail.evidence.filter(
+          (item) =>
+            detail.founder.experience.includes(item.id) &&
+            item.quality === "confirmed" &&
+            !item.id.endsWith("-role"),
+        );
         return ready(
           generateDraft(
             detail.founder,
@@ -178,6 +184,7 @@ export function createLocalAdapter(dbName?: string): WorkspaceAdapter {
             parsed.data,
             match,
             detail.contacts,
+            founderBackground,
           ),
         );
       },

@@ -40,6 +40,15 @@ const preview: PreviewFounder[] = rankFounders(catalog, sampleCandidates[0])
       ({ id, quality }) =>
         id === `${founder.id}-role` && quality === "confirmed",
     );
+    const founderBg = catalog.evidence.filter(
+      ({ id, quality }) =>
+        founder.experience.includes(id) &&
+        quality === "confirmed" &&
+        !id.endsWith("-role"),
+    );
+    const contacts = catalog.contacts.filter(
+      ({ founderId }) => founderId === founder.id,
+    );
     const draft = founderRole
       ? generateDraft(
           founder,
@@ -49,6 +58,8 @@ const preview: PreviewFounder[] = rankFounders(catalog, sampleCandidates[0])
           catalog.version,
           sampleCandidates[0],
           recommendation,
+          contacts,
+          founderBg,
         )
       : undefined;
     return {

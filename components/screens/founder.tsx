@@ -326,12 +326,24 @@ export function FounderScreen() {
                     "No profile selected, so nothing is scored."
                   )}
                 </p>
-                {row && row.fit !== null && row.coverage < 0.5 && (
-                  <p className="mt-1.5 text-xs text-mark">
-                    Conditional fit ({Math.round(row.fit)}) reflects only{" "}
-                    {Math.round(row.coverage * 100)}% checked factor weight —
-                    high fit on sparse evidence does not imply high confidence
-                    or hiring odds.
+                <p className="mt-1.5 text-xs text-ink-3">
+                  Fit describes how well the available facts match. Coverage
+                  describes how much evidence we could actually compare.
+                </p>
+                {row && row.fit !== null && (
+                  <p
+                    className={`mt-1.5 text-xs ${row.coverage < 0.5 ? "text-mark" : "text-ink-2"}`}
+                  >
+                    Supported score:{" "}
+                    <strong>
+                      {Math.round(row.fit * row.coverage)} / 100 pts
+                    </strong>{" "}
+                    ({Math.round(row.fit)} fit across{" "}
+                    {Math.round(row.coverage * 100)}% evidence coverage
+                    {row.coverage < 0.5
+                      ? " — limited evidence does not establish hiring odds"
+                      : ""}
+                    ).
                   </p>
                 )}
               </div>

@@ -39,7 +39,7 @@ test("workspace adapts across no-profile, incomplete-profile, and ranked active 
   // Select synthetic sample -> Workspace shows real ranked recommendations
   await page.goto(`${app}/app/profile/`);
   await page
-    .getByRole("radio", { name: "Sample: Platform engineering" })
+    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
     .click();
   await page.goto(`${app}/app/`);
   const rec = page.getByRole("region", { name: "Recommended founders" });
@@ -54,7 +54,7 @@ test("workspace and tracker show multiple real saved drafts, filters, outcomes, 
 }) => {
   await page.goto(`${app}/app/profile/`);
   await page
-    .getByRole("radio", { name: "Sample: Platform engineering" })
+    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
     .click();
 
   // Save two drafts for two different founders
@@ -130,7 +130,7 @@ test("studio preserves filter context back to founder and discovery, and enforce
 }) => {
   await page.goto(`${app}/app/profile/`);
   await page
-    .getByRole("radio", { name: "Sample: Platform engineering" })
+    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
     .click();
 
   await page.goto(
@@ -139,7 +139,7 @@ test("studio preserves filter context back to founder and discovery, and enforce
   await page.getByRole("link", { name: "Pravanjan Choudhury" }).click();
   await page.getByRole("link", { name: "Draft introduction" }).click();
   await expect(
-    page.getByText(/Writing as Platform engineering \(synthetic\)/),
+    page.getByText(/Writing as .*Platform engineering.* \(synthetic\)/),
   ).toBeVisible();
 
   // Save and review, then edit -> invalidates approval

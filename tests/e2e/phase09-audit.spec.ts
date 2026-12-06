@@ -14,7 +14,7 @@ test("switching profiles in another tab preserves an open draft's identity and h
   ).toBeVisible();
   await page.goto(`${app}/app/studio/?id=kedar-kulkarni`);
   const body = page.getByRole("textbox", { name: "Body" });
-  await expect(body).toHaveValue(/Platform engineering/);
+  await expect(body).toHaveValue(/Aarav Kulkarni/);
   await body.fill("Synthetic draft from the platform profile.");
   const other = await context.newPage();
   await other.goto(`${app}/app/profile/`);

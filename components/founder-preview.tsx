@@ -31,7 +31,7 @@ export function FounderPreview({ founders }: { founders: PreviewFounder[] }) {
     >
       <header className="product-preview-title">
         <h2 id="preview-heading">Founder discovery</h2>
-        <p>Synthetic profile · Platform engineering</p>
+        <p>Synthetic profile · Aarav Kulkarni (Platform engineering)</p>
       </header>
       <div className="product-preview-body">
         <div className="preview-shortlist">

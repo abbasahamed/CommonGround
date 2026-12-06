@@ -9,7 +9,7 @@ test("landing opens labeled sample discovery with a fit label and section links"
   await expect(page.locator("[data-product-preview] li")).toHaveCount(4);
   await expect(
     page.getByRole("link", { name: "Read the source" }),
-  ).toHaveAttribute("href", /postman\.com/);
+  ).toHaveAttribute("href", /groww\.in/);
   await page.getByRole("button", { name: "Try a synthetic sample" }).click();
   await expect(
     page.getByRole("heading", { name: "Founder discovery" }),
@@ -29,10 +29,11 @@ test("landing opens labeled sample discovery with a fit label and section links"
 test("keyboard selection updates the preview founder, match and source", async ({
   page,
 }) => {
-  await page.goto(app);
+  await page.goto(app, { waitUntil: "networkidle" });
   const shortlist = page.locator(".preview-shortlist");
-  const first = shortlist.getByRole("button", { name: /Abhinav Asthana/ });
-  const second = shortlist.getByRole("button", { name: /Liyas Thomas/ });
+  const first = shortlist.getByRole("button", { name: /Lalit Keshre/ });
+  const second = shortlist.getByRole("button", { name: /Neha Gupta/ });
+  const third = shortlist.getByRole("button", { name: /Abhinav Asthana/ });
   const source = page.getByRole("link", { name: "Read the source" });
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await second.focus();
@@ -40,18 +41,25 @@ test("keyboard selection updates the preview founder, match and source", async (
   await expect(second).toBeFocused();
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(first).toHaveAttribute("aria-pressed", "false");
-  const inspector = page.getByRole("article", { name: "Liyas Thomas" });
+  const inspector = page.getByRole("article", { name: "Neha Gupta" });
   await expect(inspector.getByText("fit", { exact: true })).toBeVisible();
-  await expect(inspector.getByText("30% coverage")).toBeVisible();
-  await expect(source).toHaveAttribute("href", "https://hoppscotch.com/");
+  await expect(inspector.getByText("40% coverage")).toBeVisible();
+  await expect(source).toHaveAttribute("href", "https://keploy.io/about");
+  await third.click();
+  await expect(
+    page
+      .getByRole("article", { name: "Abhinav Asthana" })
+      .getByText("55% coverage"),
+  ).toBeVisible();
+  await second.click();
   await page.getByRole("link", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/#showcase$/);
   await page.getByRole("button", { name: "Preview draft" }).click();
   await expect(page.getByRole("textbox", { name: "Subject" })).toHaveValue(
-    /Hoppscotch/,
+    /Keploy/,
   );
   const message = page.getByRole("textbox", { name: "Message" });
-  await expect(message).toHaveValue(/^Hi Liyas,/);
+  await expect(message).toHaveValue(/^Hi Neha,/);
   await message.fill("Edited preview");
   await expect(message).toHaveValue("Edited preview");
   expect(
@@ -59,18 +67,19 @@ test("keyboard selection updates the preview founder, match and source", async (
   ).toBeNull();
 });
 
-test("the palette ignores old preferences and keeps keyboard navigation visible", async ({
+test("the palette ignores old preferences, removes obsolete review routes and keeps keyboard navigation visible", async ({
   page,
+  request,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.addInitScript(() => localStorage.setItem("cg-theme", "dark"));
-  await page.goto(`${app}/review/obsidian/dark/`);
-  await expect(page).toHaveURL(`${app}/`);
+  const removed = await request.get(`${app}/review/obsidian/dark/`);
+  expect(removed.status()).toBe(404);
+  await page.goto(app);
   const canvas = page.locator("html");
   await expect(canvas).toHaveCSS("background-color", "rgb(245, 250, 255)");
 
-  await page.goto(`${app}/review/vermilion/light/discover/?q=Facets`);
-  await expect(page).toHaveURL(`${app}/app/discover/?q=Facets`);
+  await page.goto(`${app}/app/discover/?q=Facets`);
   await expect(page.getByRole("searchbox")).toHaveValue("Facets");
   await expect(page.getByRole("radiogroup", { name: "Theme" })).toHaveCount(0);
   await expect(canvas).toHaveCSS("background-color", "rgb(245, 250, 255)");
@@ -146,4 +155,26 @@ test("desktop directory fits at least seven ranked founders and aligns its colum
   await expect(rows.first()).toHaveCSS("outline-width", "2px");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/app\/founder\//);
+});
+
+test("mobile discovery collapses explore rows behind an accessible control by default", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app);
+  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await expect(
+    page.getByRole("region", { name: "Ranked for you" }),
+  ).toBeVisible();
+  const exploreList = page.locator("#explore-list");
+  await expect(exploreList).toHaveCount(0);
+  const toggle = page.getByRole("button", {
+    name: /Explore \d+ additional founders/,
+  });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(exploreList).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Hide \d+ additional founders/ }),
+  ).toHaveAttribute("aria-expanded", "true");
 });

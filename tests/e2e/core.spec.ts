@@ -115,7 +115,7 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
     /HyperVerge/,
   );
   await expect(page.getByRole("textbox", { name: "Body" })).toHaveValue(
-    /early-career internships in computer vision/,
+    /If your team considers engineering interns, who’s the right person to share my work with\?/,
   );
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByText("Saved revision 0.")).toBeVisible();
@@ -207,7 +207,7 @@ test("sample remains usable after malformed input and unknown founder is recover
   });
   await expect(page.getByText(/PDF could not be read/)).toBeVisible();
   await page
-    .getByRole("radio", { name: "Sample: Platform engineering" })
+    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
     .click();
   await page.goto(`${app}/app/discover/?q=nonexistent-company`);
   await expect(
@@ -435,7 +435,7 @@ test("migrates Phase 03 stores and deletes personal data only after confirmation
     "",
   );
   await expect(
-    page.getByRole("radio", { name: "Sample: Platform engineering" }),
+    page.getByRole("radio", { name: /Sample: .*Platform engineering/ }),
   ).toBeVisible();
 });
 

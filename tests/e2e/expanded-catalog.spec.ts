@@ -11,14 +11,17 @@ test("expanded discovery reaches a sourced founder, saved draft and tracker", as
     catalog.founders.length,
   );
   await page
-    .getByRole("button", { name: "Sample: Platform engineering" })
+    .getByRole("button", { name: /Sample: .*Platform engineering/ })
     .click();
   const ranked = page.getByRole("region", { name: "Ranked for you" });
+  await expect(
+    ranked.getByRole("link", { name: "Lalit Keshre" }),
+  ).toBeVisible();
   await expect(
     ranked.getByRole("link", { name: "Pravanjan Choudhury" }),
   ).toBeVisible();
   await expect(
-    explore.getByRole("link", { name: "Lalit Keshre" }),
+    explore.getByRole("link", { name: "Srinath Ravichandran" }),
   ).toBeVisible();
 
   const search = page.getByRole("searchbox");
@@ -34,7 +37,7 @@ test("expanded discovery reaches a sourced founder, saved draft and tracker", as
   await expect(search).toBeEmpty();
   await expect(industry).toHaveValue("");
   await expect(
-    explore.getByRole("link", { name: "Lalit Keshre" }),
+    explore.getByRole("link", { name: "Srinath Ravichandran" }),
   ).toBeVisible();
 
   await industry.selectOption("Cloud infrastructure");

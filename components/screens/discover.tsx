@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Recommendation } from "../../src/domain/contracts";
 import { ErrorNotice, Loading, Notice } from "../ui";
@@ -156,6 +156,16 @@ export function DiscoverScreen() {
   const pathname = usePathname();
   const searchInput = useRef<HTMLInputElement>(null);
   const { profile, state: profileState } = useActiveProfile();
+  const [exploreExpanded, setExploreExpanded] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 48rem)");
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const filters = useMemo(
     () => ({
       search: params.get("q") ?? undefined,
@@ -216,6 +226,9 @@ export function DiscoverScreen() {
   const rows = result.state === "ready" ? result.data : [];
   const ranked = rows.filter((row) => row.tier === "ranked");
   const explore = rows.filter((row) => row.tier === "explore");
+  const canCollapseExplore =
+    !isDesktop && !hasFilters && ranked.length > 0 && explore.length > 0;
+  const showExplore = !canCollapseExplore || exploreExpanded;
   const pendingProfileFacts =
     profile?.evidence.filter((fact) => fact.quality === "pending").length ?? 0;
 
@@ -398,9 +411,9 @@ export function DiscoverScreen() {
               Ranked for you
             </h2>
             <p className="text-xs text-ink-3">
-              Ordered by supported points. High fit on low coverage reflects
-              only checked factors — open a founder to review evidence before
-              drafting.
+              Ordered by supported points. Fit describes how well the available
+              facts match. Coverage describes how much evidence we could
+              actually compare.
             </p>
           </div>
           <DirectoryColumns />
@@ -430,12 +443,36 @@ export function DiscoverScreen() {
               Founders without a fit score for this profile.
             </p>
           </div>
-          <DirectoryColumns />
-          <ul className="directory-rows">
-            {explore.map((row) => (
-              <Row key={row.founderId} row={row} query={query} />
-            ))}
-          </ul>
+          {canCollapseExplore && (
+            <div className="mb-3">
+              <button
+                type="button"
+                className="btn btn-secondary min-h-11"
+                aria-expanded={exploreExpanded}
+                aria-controls="explore-list"
+                onClick={() => setExploreExpanded((value) => !value)}
+              >
+                {exploreExpanded ? (
+                  <ChevronUp aria-hidden className="size-4" />
+                ) : (
+                  <ChevronDown aria-hidden className="size-4" />
+                )}
+                {exploreExpanded
+                  ? `Hide ${explore.length} additional founders`
+                  : `Explore ${explore.length} additional founders`}
+              </button>
+            </div>
+          )}
+          {showExplore && (
+            <>
+              <DirectoryColumns />
+              <ul id="explore-list" className="directory-rows">
+                {explore.map((row) => (
+                  <Row key={row.founderId} row={row} query={query} />
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
     </div>

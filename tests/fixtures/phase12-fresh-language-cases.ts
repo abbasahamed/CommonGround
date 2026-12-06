@@ -159,7 +159,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
     profile: makeProfile("fr-6", {
       skills: ["API development"],
     }),
-    supportedClaims: ["My confirmed skills include API development."],
+    supportedClaims: ["I focus on API development in my technical work."],
     prohibitedTemporal: ["I've been following", "I recently", "I built"],
     prohibitedExperience: ["tools I use regularly", "working hands-on"],
     expectedProofType: "skill",
@@ -172,7 +172,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
     profile: makeProfile("fr-7", {
       skills: ["Speech recognition"],
     }),
-    supportedClaims: ["My confirmed skills include speech recognition"],
+    supportedClaims: ["I focus on speech recognition"],
     prohibitedTemporal: ["I've been following", "I recently", "I built"],
     prohibitedExperience: ["tools I use regularly", "working hands-on"],
     expectedProofType: "skill",
@@ -186,7 +186,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
       employers: ["Software Engineer at Flipkart"],
     }),
     supportedClaims: [
-      "My work experience includes Software Engineer at Flipkart.",
+      "I noticed we both spent time at Flipkart—I worked there as a Software Engineer.",
     ],
     prohibitedTemporal: ["I've been following", "I recently"],
     prohibitedExperience: [
@@ -204,7 +204,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
       employers: ["Product Analyst Intern, Google"],
     }),
     supportedClaims: [
-      "My work experience includes Product Analyst Intern, Google.",
+      "I noticed we both spent time at Google—I worked there as a Product Analyst Intern.",
     ],
     prohibitedTemporal: ["I've been following", "I recently"],
     prohibitedExperience: [
@@ -237,7 +237,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
       skills: ["Web frameworks"],
       intent: "learning",
     }),
-    supportedClaims: ["My confirmed skills include web frameworks."],
+    supportedClaims: ["I focus on web frameworks in my technical work."],
     prohibitedTemporal: ["I've been following", "I recently", "I built"],
     prohibitedExperience: ["tools I use regularly", "working hands-on"],
     expectedProofType: "skill",
@@ -251,9 +251,7 @@ export const freshLanguageCases: FreshLanguageCase[] = [
       interests: ["Cloud infrastructure"],
       intent: "learning",
     }),
-    supportedClaims: [
-      "One technical area I'm exploring is cloud infrastructure.",
-    ],
+    supportedClaims: ["One area I'm exploring is cloud infrastructure."],
     prohibitedTemporal: ["I built", "I recently"],
     prohibitedExperience: ["coursework", "working hands-on", "regularly"],
     expectedProofType: "interest",

@@ -33,7 +33,7 @@ const roles: Record<string, string[]> = {
   ],
   "frontend engineer": ["developer tools", "consumer technology"],
 };
-const neighbors: Record<string, string[]> = {
+export const neighbors: Record<string, string[]> = {
   "api testing": ["browser testing", "api development"],
   "api contract testing": ["api testing"],
   "api integration testing": ["api testing"],
@@ -73,7 +73,10 @@ const neighbors: Record<string, string[]> = {
   iam: ["identity security", "access management"],
 };
 // Each comparison uses an organization explicitly named in the cited background.
-const organizations: Record<string, [CandidateGroup, string, string[]][]> = {
+export const organizations: Record<
+  string,
+  [CandidateGroup, string, string[]][]
+> = {
   "kedar-kulkarni": [
     [
       "education",

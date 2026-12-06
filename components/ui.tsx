@@ -128,8 +128,17 @@ export function FitMeter({
   size?: "md" | "lg";
 }) {
   const pct = Math.round(coverage * 100);
+  const qualifier =
+    fit !== null && pct < 50
+      ? pct < 35
+        ? "Possible match · Limited evidence"
+        : "Limited evidence"
+      : undefined;
   return (
-    <div className={size === "lg" ? "w-28 shrink-0 sm:w-36" : "w-24"}>
+    <div className={size === "lg" ? "w-32 shrink-0 sm:w-40" : "w-24"}>
+      {qualifier && (
+        <p className="mb-1 text-xs font-medium text-mark">{qualifier}</p>
+      )}
       <p
         className={`tabular-nums leading-none ${
           fit === null
