@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import seed from "../src/catalog/seed.json";
 import { catalog, validateCatalog } from "../src/catalog/catalog";
+import {
+  classifyContact,
+  recommendedOutreachPath,
+} from "../src/catalog/contact-guidance";
 
 describe("curated catalog", () => {
   it("validates the versioned roster and preserves the six baseline records", () => {
     expect(catalog.companies).toHaveLength(75);
     expect(catalog.founders).toHaveLength(75);
-    expect(catalog.contacts).toHaveLength(215);
-    expect(catalog.evidence).toHaveLength(420);
+    expect(catalog.contacts).toHaveLength(251);
+    expect(catalog.evidence).toHaveLength(462);
     expect(catalog.contacts.filter((contact) => contact.address)).toEqual([]);
     const sourceOnly = catalog.contacts.filter(
       (contact) => contact.addressWithheld,
@@ -248,5 +252,51 @@ describe("release evidence gates", () => {
     )!;
     delete (route as { owner?: string }).owner;
     expect(() => validateCatalog(invalid)).toThrow(/contact attribution/i);
+  });
+
+  it("classifies contacts cleanly and prioritizes safe outreach paths", () => {
+    const emailSource = catalog.contacts.find(
+      (c) =>
+        c.scope === "founder" &&
+        c.channel === "email" &&
+        c.attribution === "published",
+    )!;
+    const founderProfile = catalog.contacts.find(
+      (c) => c.scope === "founder" && c.channel === "profile",
+    )!;
+    const careers = catalog.contacts.find((c) => c.channel === "careers")!;
+    const community = catalog.contacts.find(
+      (c) =>
+        c.attribution === "company" &&
+        c.channel === "profile" &&
+        c.sourceUrl?.includes("github.com/"),
+    )!;
+    const support = catalog.contacts.find(
+      (c) => c.attribution === "company" && c.channel === "form",
+    )!;
+    const unknown = catalog.contacts.find(
+      (c) => c.attribution === "unavailable",
+    )!;
+
+    expect(classifyContact(emailSource).category).toBe("DIRECT CONTACT");
+    expect(classifyContact(founderProfile).category).toBe(
+      "PROFESSIONAL PROFILE",
+    );
+    expect(classifyContact(careers).category).toBe("CAREER ROUTE");
+    expect(classifyContact(community).category).toBe("COMMUNITY ROUTE");
+    expect(classifyContact(support).category).toBe("BUSINESS SUPPORT");
+    expect(classifyContact(unknown).category).toBe("UNKNOWN");
+
+    expect(
+      recommendedOutreachPath([founderProfile, careers, support], "internship")
+        .category,
+    ).toBe("CAREER ROUTE");
+    expect(
+      recommendedOutreachPath([community, support], "collaboration").category,
+    ).toBe("COMMUNITY ROUTE");
+    const supportOnly = recommendedOutreachPath([support], "internship");
+    expect(supportOnly.category).toBe("BUSINESS SUPPORT");
+    expect(supportOnly.primaryRoute).toBeUndefined();
+    expect(recommendedOutreachPath([unknown]).category).toBe("UNKNOWN");
   });
 });

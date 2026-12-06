@@ -4,9 +4,9 @@ CommonGround is a static Next.js application. Catalog lookup, deterministic rank
 
 ## Evidence and contacts
 
-The catalog contains 75 startups, 75 founders, 215 contact records and 420 evidence items. Public facts have stable source references, checked dates and evidence types. Contact records distinguish founder-authored routes from company pages and technical alternatives. Passive DNS establishes domain-level routing only.
+The catalog (`india-2026-12-06-e`) contains 75 startups, 75 founders, 251 contact records and 462 evidence items. Public facts have stable source references, checked dates and evidence types. Contact records classify routes distinctly into direct founder contacts, founder public professional profiles, official company careers pages, official developer community/repository routes, and commercial business support forms—while keeping company author pages inside founder identity evidence rather than outreach channels. Passive DNS establishes domain-level routing only.
 
-Research identified one directly attributed founder business email and one founder-authored form. The release keeps the link to the email's founder-authored source and withholds the raw address. It has zero established mailbox deliverability and 75 founders with at least one documented alternative. Company support, careers and code repositories have specific purposes and provide no guarantee of reaching a founder.
+Research identified one directly attributed founder business email (source-linked with the raw address withheld), one founder-authored form, and 35 founders overall with verified founder-scoped public routes (`46.7%`), alongside 59 official careers portals, 18 official community/repository channels, and 75 founders with at least one documented company alternative. It has zero established mailbox deliverability. The Founder Profile includes a goal-aware "Recommended outreach path" grounded strictly in catalog evidence without recommending unsolicited pitches inside customer support tickets or GitHub issues.
 
 ## Matching and personalisation
 

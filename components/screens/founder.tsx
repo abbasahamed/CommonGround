@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import type { FounderDetail } from "../../src/adapters/workspace";
+import {
+  classifyContact,
+  recommendedOutreachPath,
+} from "../../src/catalog/contact-guidance";
 import type {
   Contact,
   Evidence,
@@ -110,6 +114,8 @@ function ContactRow({
       : (contact.purpose ??
         (contact.scope === "founder" ? "Direct" : "Company"));
 
+  const { label: categoryLabel } = classifyContact(contact);
+
   return (
     <li className="py-3.5">
       <p className="flex flex-wrap items-baseline justify-between gap-2">
@@ -118,7 +124,7 @@ function ContactRow({
           <span className="font-normal text-ink-3">, {label}</span>
         </span>
         <span className="num text-xs text-ink-3">
-          checked {contact.checkedAt}
+          {categoryLabel} · checked {contact.checkedAt}
         </span>
       </p>
       <p className="mt-1 text-xs text-ink-3">
@@ -206,6 +212,10 @@ export function FounderScreen() {
   );
   const routingContact = contacts.find(
     (c) => c.routing !== "unknown" && c.routingSourceUrl,
+  );
+  const outreach = recommendedOutreachPath(
+    contacts,
+    profile?.preferences.intent,
   );
 
   return (
@@ -359,6 +369,31 @@ export function FounderScreen() {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
+          <section aria-labelledby="outreach-h" className="workspace-panel">
+            <h2 id="outreach-h" className="eyebrow mb-2">
+              Recommended outreach path
+            </h2>
+            <p className="font-semibold text-ink">{outreach.heading}</p>
+            <p className="mt-1 text-sm text-ink-2">{outreach.guidance}</p>
+            {outreach.secondaryNote && (
+              <p className="mt-1.5 text-xs text-ink-3">
+                {outreach.secondaryNote}
+              </p>
+            )}
+            {outreach.primaryRoute?.sourceUrl && (
+              <p className="mt-2 text-sm">
+                <SourceLink href={outreach.primaryRoute.sourceUrl}>
+                  {actionLabel(
+                    outreach.primaryRoute,
+                    outreach.primaryRoute.scope === "founder"
+                      ? founder.name
+                      : company.name,
+                  )}
+                </SourceLink>
+              </p>
+            )}
+          </section>
+
           <section aria-labelledby="contact-h" className="workspace-panel">
             <h2 id="contact-h" className="headline text-lg mb-1">
               Contact and routing

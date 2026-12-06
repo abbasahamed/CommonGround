@@ -108,8 +108,14 @@ test("expanded discovery reaches a sourced founder, saved draft and tracker", as
     page.getByText("This release omits the address", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText(/@last9\.io/)).toHaveCount(0);
+  const contactPanel = page.getByRole("region", {
+    name: "Contact and routing",
+  });
   await expect(
-    page.getByRole("link", { name: /Open Nishant Modak source/ }),
+    page.getByRole("region", { name: "Recommended outreach path" }),
+  ).toBeVisible();
+  await expect(
+    contactPanel.getByRole("link", { name: /Open Nishant Modak source/ }),
   ).toHaveAttribute("href", "https://github.com/nishantmodak/nishantmodak");
 
   await page.goto("http://127.0.0.1:4400/app/founder/?id=laduram-vishnoi");
@@ -117,6 +123,8 @@ test("expanded discovery reaches a sourced founder, saved draft and tracker", as
     page.getByRole("heading", { name: "Laduram Vishnoi" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Open Laduram Vishnoi contact form/ }),
+    page
+      .getByRole("region", { name: "Contact and routing" })
+      .getByRole("link", { name: /Open Laduram Vishnoi contact form/ }),
   ).toHaveAttribute("href", "https://laduram.com/#contact-section");
 });
