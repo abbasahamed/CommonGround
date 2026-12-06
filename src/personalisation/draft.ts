@@ -2,42 +2,117 @@ import {
   draftSchema,
   type CandidateProfile,
   type Company,
+  type Contact,
   type Draft,
   type Evidence,
   type Founder,
   type Recommendation,
 } from "../domain/contracts";
 
-import { canonical, demonstratedProject, normalize } from "../matching/rank";
+import {
+  canonical,
+  demonstratedProject,
+  normalize,
+  projectMatchesArea,
+} from "../matching/rank";
 
-const intentQuestions = {
-  internship:
-    "I’m exploring internships. Is there a project or skill you’d suggest I build before approaching a team like yours?",
-  networking:
-    "Would you be open to a brief conversation about how your team approaches this work?",
-  advice:
-    "What is one early engineering decision you would approach differently today?",
-  learning:
-    "Is there a practical starting point you would recommend for learning about this area?",
-  collaboration:
-    "Is there a public project or problem where outside contributions are welcome?",
-} satisfies Record<
-  NonNullable<CandidateProfile["preferences"]["intent"]>,
-  string
->;
+const acronyms = new Map([
+  ["api", "API"],
+  ["apis", "APIs"],
+  ["ai", "AI"],
+  ["ml", "ML"],
+  ["llm", "LLM"],
+  ["llms", "LLMs"],
+  ["k8s", "Kubernetes"],
+  ["otel", "OpenTelemetry"],
+  ["opentelemetry", "OpenTelemetry"],
+  ["soc", "SOC"],
+  ["appsec", "AppSec"],
+  ["ui", "UI"],
+  ["ux", "UX"],
+  ["ci", "CI"],
+  ["erp", "ERP"],
+  ["crm", "CRM"],
+  ["3d", "3D"],
+  ["gpu", "GPU"],
+  ["devops", "DevOps"],
+  ["saas", "SaaS"],
+  ["ts", "TypeScript"],
+  ["js", "JavaScript"],
+  ["nextjs", "Next.js"],
+  ["next.js", "Next.js"],
+]);
 
-function opening(company: Company, fact?: Evidence) {
-  if (!fact)
-    return `I’m reaching out to learn about your work at ${company.name}.`;
-  const description = fact.summary.replace(/\.$/, "");
+function humanizeTopic(raw: string): string {
+  return raw
+    .trim()
+    .split(/\s+/)
+    .map((word) => acronyms.get(word.toLowerCase()) ?? word.toLowerCase())
+    .join(" ");
+}
+
+function lowerFirst(text: string): string {
+  const firstWord = text.split(/\s+/)[0] ?? "";
   if (
-    /^(?:Develops|Provides|Combines|Builds|Turns|Designs|Makes|Offers|Helps|Runs|Creates|Operates|Sells|Connects|Enables|Uses|Supports|Works|Publishes|Delivers)\b/.test(
-      description,
+    /^(?:[A-Z][A-Z0-9]|[A-Z][a-z]+[A-Z]|India\b|Indian\b|Kubernetes\b)/.test(
+      firstWord,
     )
   ) {
-    return `I read how ${company.name} ${description[0].toLowerCase()}${description.slice(1)}. I’d like to understand the engineering behind it.`;
+    return text;
   }
-  return `I was reading about ${company.name}. This part of the product caught my attention: ${description}.`;
+  return `${text[0].toLowerCase()}${text.slice(1)}`;
+}
+
+function upperFirst(text: string): string {
+  return text ? `${text[0].toUpperCase()}${text.slice(1)}` : text;
+}
+
+function rewriteConfirmedProject(summary: string): string {
+  const clean = summary.trim().replace(/\.$/, "");
+  const match = clean.match(
+    /^(?:I\s+)?(built|implemented|developed|designed|tested|maintained|created|deployed|prototyped|trained|automated|engineered|shipped|architected)\b\s+(.+)$/i,
+  );
+  if (match) {
+    const verb = match[1].toLowerCase();
+    const rest = match[2];
+    if (verb === "built" || verb === "created") {
+      return `I’ve been building ${rest}.`;
+    }
+    return `I recently ${verb} ${rest}.`;
+  }
+  return `I worked on ${lowerFirst(clean)}.`;
+}
+
+function buildOpening(
+  company: Company,
+  source: Evidence | undefined,
+  mode: "project" | "background" | "skill" | "sparse",
+): string {
+  if (!source) {
+    return `I’m reaching out after reading about your team’s work at ${company.name}.`;
+  }
+  const desc = source.summary.replace(/\.$/, "");
+  const verbLead = desc.match(
+    /^(Develops|Provides|Combines|Builds|Turns|Designs|Makes|Offers|Helps|Runs|Creates|Operates|Sells|Connects|Enables|Uses|Supports|Works|Publishes|Delivers)\s+(.+)$/,
+  );
+  if (verbLead) {
+    const clause = `${verbLead[1][0].toLowerCase()}${verbLead[1].slice(1)} ${verbLead[2]}`;
+    if (mode === "project") {
+      return `${company.name} caught my eye because it ${clause}, which overlaps closely with what I’ve been exploring.`;
+    }
+    if (mode === "background") {
+      return `I noticed a shared background link alongside ${company.name}’s focus as it ${clause}.`;
+    }
+    if (mode === "skill") {
+      return `I’ve been following how ${company.name} ${clause}, since that aligns with tools I use regularly.`;
+    }
+    return `I came across ${company.name} after seeing that it ${clause}.`;
+  }
+  const lower = lowerFirst(desc);
+  if (mode === "project") {
+    return `${company.name} stood out to me around ${lower}, closely matching a system I’ve been building.`;
+  }
+  return `I came across ${company.name} while exploring teams focused on ${lower}.`;
 }
 
 export function generateDraft(
@@ -48,6 +123,7 @@ export function generateDraft(
   datasetVersion: string,
   profile: CandidateProfile,
   match?: Recommendation,
+  contacts?: readonly Contact[],
 ) {
   const source =
     companyFact?.quality === "confirmed" &&
@@ -55,70 +131,215 @@ export function generateDraft(
     companyFact.subjectId === company.id
       ? companyFact
       : undefined;
-  const technical =
+  const topics = source ? (company.productTopics ?? []) : [];
+  const skillsFactor =
     match?.founderId === founder.id
       ? match.factors.find(
-          ({ factor, score }) => factor === "skills" && score === 1,
+          ({ factor, score }) => factor === "skills" && (score ?? 0) >= 0.5,
         )
       : undefined;
-  const supported =
-    source && technical?.evidenceIds.includes(source.id)
-      ? technical
+  const bgFactor =
+    match?.founderId === founder.id
+      ? match.factors.find(
+          ({ factor, score }) => factor === "background" && score === 1,
+        )
       : undefined;
-  const candidateFacts = (ids: string[]) =>
+  const isAdjacent = skillsFactor?.score === 0.5;
+
+  const confirmedFacts = (ids: string[]) =>
     profile.evidence.filter(
       (fact) =>
         fact.quality === "confirmed" &&
         fact.subject === "candidate" &&
         fact.subjectId === profile.id &&
-        ids.includes(fact.id) &&
-        supported?.evidenceIds.includes(fact.id),
+        ids.includes(fact.id),
     );
-  const topics = source ? (company.productTopics ?? []) : [];
-  const projects = candidateFacts(profile.projects).filter(({ summary }) =>
+
+  // Proof priority: 1) demonstrated project matching topic/skill factor,
+  // 2) confirmed shared employer/education from background match,
+  // 3) confirmed skill matching topic/skill factor,
+  // 4) confirmed interest matching company topic or industry.
+  const projects = confirmedFacts(profile.projects).filter(({ summary }) =>
     demonstratedProject(summary),
   );
-  const skills = candidateFacts(profile.skills);
-  const project = projects.find(({ summary }) =>
-    topics.some((topic) =>
-      ` ${normalize(summary)} `.includes(` ${normalize(topic)} `),
-    ),
-  );
-  const skill = skills.find(({ summary }) =>
-    topics.some((topic) =>
-      summary.split(/[,;|]/).map(canonical).includes(canonical(topic)),
-    ),
-  );
-  const proof = project ?? skill;
-  const topic = project
-    ? topics.find((label) =>
-        ` ${normalize(project.summary)} `.includes(` ${normalize(label)} `),
-      )
-    : skill &&
-      topics.find((label) =>
-        skill.summary.split(/[,;|]/).map(canonical).includes(canonical(label)),
-      );
-  const proofText = topic
-    ? project
-      ? `I worked on a project involving ${topic}.`
-      : `My background includes ${topic}.`
+  const skills = confirmedFacts(profile.skills);
+
+  const adjSkill = isAdjacent
+    ? skills.find(({ id }) => skillsFactor?.evidenceIds.includes(id))
     : undefined;
+  const adjAreas = adjSkill
+    ? adjSkill.summary
+        .split(/[,;|]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const matchedProject =
+    (skillsFactor
+      ? projects.find(({ id }) => skillsFactor.evidenceIds.includes(id))
+      : undefined) ??
+    projects.find(({ summary }) =>
+      topics.some((topic) => projectMatchesArea(summary, canonical(topic))),
+    ) ??
+    (adjAreas.length
+      ? projects.find(({ summary }) =>
+          adjAreas.some((area) => projectMatchesArea(summary, canonical(area))),
+        )
+      : undefined);
+
+  const matchedBg = bgFactor
+    ? confirmedFacts([...profile.employers, ...profile.education]).find(
+        ({ id }) => bgFactor.evidenceIds.includes(id),
+      )
+    : undefined;
+
+  const matchedSkill = !matchedProject
+    ? ((skillsFactor
+        ? skills.find(({ id }) => skillsFactor.evidenceIds.includes(id))
+        : undefined) ??
+      skills.find(({ summary }) =>
+        topics.some((topic) =>
+          summary.split(/[,;|]/).map(canonical).includes(canonical(topic)),
+        ),
+      ))
+    : undefined;
+
+  const matchedInterest =
+    !matchedProject && !matchedBg && !matchedSkill
+      ? confirmedFacts(profile.interests).find(
+          ({ summary }) =>
+            topics.some((t) => normalize(summary).includes(normalize(t))) ||
+            company.industries.some((ind) =>
+              normalize(summary).includes(normalize(ind)),
+            ),
+        )
+      : undefined;
+
+  const matchedTopic =
+    (matchedProject &&
+      (topics.find((t) =>
+        projectMatchesArea(matchedProject.summary, canonical(t)),
+      ) ??
+        adjAreas.find((area) =>
+          projectMatchesArea(matchedProject.summary, canonical(area)),
+        ))) ??
+    (matchedSkill &&
+      topics.find((t) =>
+        matchedSkill.summary
+          .split(/[,;|]/)
+          .map(canonical)
+          .includes(canonical(t)),
+      )) ??
+    (isAdjacent && matchedSkill
+      ? matchedSkill.summary.split(/[,;|]/)[0].trim()
+      : undefined) ??
+    (matchedInterest
+      ? topics.find((t) =>
+          normalize(matchedInterest.summary).includes(normalize(t)),
+        )
+      : undefined);
+
+  const proofFact =
+    matchedProject ?? matchedBg ?? matchedSkill ?? matchedInterest;
+  let proofText: string | undefined;
+  if (matchedProject) {
+    const baseSentence = rewriteConfirmedProject(matchedProject.summary);
+    proofText = isAdjacent
+      ? `${baseSentence.replace(/\.$/, "")}, which connects closely to ${company.name}’s focus.`
+      : baseSentence;
+  } else if (matchedBg) {
+    proofText = `For context, my background includes ${matchedBg.summary.replace(/\.$/, "")}.`;
+  } else if (matchedSkill && matchedTopic) {
+    const rawSkill = matchedSkill.summary.split(/[,;|]/)[0].trim();
+    proofText = isAdjacent
+      ? `I have hands-on experience with ${humanizeTopic(rawSkill)}, which relates to your work at ${company.name}.`
+      : `I’ve been working hands-on with ${humanizeTopic(matchedTopic)} in my own technical work.`;
+  } else if (matchedInterest) {
+    proofText = `I’ve been studying ${matchedInterest.summary.replace(/\.$/, "")} alongside my coursework and personal reading.`;
+  }
+
+  const openingMode = matchedProject
+    ? "project"
+    : matchedBg
+      ? "background"
+      : matchedSkill
+        ? "skill"
+        : "sparse";
+
   const firstName = founder.name.split(" ")[0];
   const greeting = `Hi ${firstName.endsWith(".") ? founder.name : firstName},`;
-  const intro = opening(company, source);
-  const ask = profile.preferences.intent
-    ? intentQuestions[profile.preferences.intent]
-    : project && topic
-      ? `What’s one trade-off you’d suggest I pay attention to on my next ${topic} project?`
-      : topic
-        ? `What’s one part of ${topic} you’d suggest I practice beyond a small project?`
-        : source
-          ? "Is there a small project you’d suggest to someone learning about this kind of work?"
-          : "Is there a public resource you’d point someone to who wants to understand what your team works on?";
+  const intro = buildOpening(company, source, openingMode);
+
+  const intent = profile.preferences.intent;
+  const hasOss = Boolean(
+    contacts?.some(
+      (c) =>
+        c.scope === "company" &&
+        c.channel === "profile" &&
+        c.sourceUrl?.includes("github.com/"),
+    ),
+  );
+  const topicLabel = matchedTopic ? humanizeTopic(matchedTopic) : undefined;
+  const fallbackDomain = company.industries[0]?.toLowerCase() ?? "this space";
+
+  let ask: string;
+  if (intent === "internship") {
+    ask = topicLabel
+      ? `As I prepare for early-career internships in ${topicLabel}, what technical skill or problem would you suggest strengthening before applying through a team’s official channels?`
+      : `As an early-career engineer preparing for internships in ${fallbackDomain}, what foundational project or skill would you recommend focusing on before applying?`;
+  } else if (intent === "networking") {
+    ask = topicLabel
+      ? `When scaling ${topicLabel} at ${company.name}, what engineering trade-off turned out differently than you expected?`
+      : `In building ${company.name} within ${fallbackDomain}, what early engineering decision turned out to matter most?`;
+  } else if (intent === "advice") {
+    ask =
+      matchedProject && topicLabel
+        ? `Given what I’ve built around ${topicLabel}, what early architectural pitfall would you advise an engineer starting out to avoid?`
+        : `Looking back at the early technical build for ${company.name}, what judgment call would you approach differently today?`;
+  } else if (intent === "learning") {
+    ask = topicLabel
+      ? `Is there a technical write-up or architecture note around ${topicLabel} that you’d recommend reading to learn this space well?`
+      : `Is there a public engineering post or technical reference from ${company.name} you’d point a learner to?`;
+  } else if (intent === "collaboration") {
+    ask = hasOss
+      ? `I noticed ${company.name} maintains public repositories on GitHub—where are external contributors or technical bug reports most useful?`
+      : topicLabel
+        ? `Are there any public benchmarks or technical discussions around ${topicLabel} where outside community feedback is useful?`
+        : `Are there any public engineering discussions or community channels around ${company.name}’s work worth following closely?`;
+  } else if (matchedProject && topicLabel) {
+    ask = `What’s one real-world engineering constraint in ${topicLabel} that smaller projects usually miss?`;
+  } else if (topicLabel) {
+    ask = `What part of ${topicLabel} would you suggest practicing thoroughly before tackling production problems?`;
+  } else if (source) {
+    ask = `From an engineering standpoint, what part of ${company.name}’s product has been the most interesting technical challenge so far?`;
+  } else {
+    ask =
+      "Is there a public engineering resource you’d point someone to who wants to understand your team’s work?";
+  }
+
+  let subject: string;
+  if (intent === "internship") {
+    subject = topicLabel
+      ? `Early-career question on ${topicLabel} — ${company.name}`
+      : `Internship prep question — ${company.name}`;
+  } else if (matchedBg) {
+    subject = topicLabel
+      ? `Quick question on ${topicLabel} at ${company.name}`
+      : `Question on engineering at ${company.name}`;
+  } else if (intent === "collaboration" && hasOss) {
+    subject = `Question on contributing to ${company.name}`;
+  } else if (matchedProject && topicLabel) {
+    subject = `${upperFirst(topicLabel)} project & a quick question — ${company.name}`;
+  } else if (topicLabel) {
+    subject = `A quick question on ${topicLabel} at ${company.name}`;
+  } else {
+    subject = `A technical question for ${company.name}`;
+  }
+
   const claims = [
     { text: intro, evidenceIds: [(source ?? founderFact).id] },
-    ...(proof && proofText
-      ? [{ text: proofText, evidenceIds: [proof.id] }]
+    ...(proofFact && proofText
+      ? [{ text: proofText, evidenceIds: [proofFact.id] }]
       : []),
   ];
   return draftSchema.parse({
@@ -128,13 +349,16 @@ export function generateDraft(
     datasetVersion,
     profileId: profile.id,
     profileRevision: profile.revision,
-    subject: `Introduction · ${profile.preferences.intent === "internship" ? "internship questions for" : "engineering at"} ${company.name}`,
+    subject,
     body: [greeting, intro, proofText, ask, `Thanks,\n${profile.displayName}`]
       .filter(Boolean)
       .join("\n\n"),
     origin: "template",
     updatedAt: new Date().toISOString(),
-    evidence: [source ?? founderFact, ...(proof && proofText ? [proof] : [])],
+    evidence: [
+      source ?? founderFact,
+      ...(proofFact && proofText ? [proofFact] : []),
+    ],
     claims,
     sourceClaims: claims,
   });

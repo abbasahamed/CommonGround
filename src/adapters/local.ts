@@ -177,6 +177,7 @@ export function createLocalAdapter(dbName?: string): WorkspaceAdapter {
             catalog.version,
             parsed.data,
             match,
+            detail.contacts,
           ),
         );
       },

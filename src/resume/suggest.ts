@@ -35,7 +35,19 @@ const skillAliases: Record<string, string> = {
 };
 const ignored =
   /^(?:summary|profile|about me|objective|certifications|languages|references|contact|publications)(?:\s*:.*)?$/i;
-const contact = /@|https?:\/\/|www\.|(?:\+?\d[\d ()-]{8,}\d)/i;
+const contact = /@|(?:\+?\d[\d ()-]{8,}\d)/i;
+
+function stripUrls(value: string): string {
+  return value
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "$1")
+    .replace(/\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "")
+    .replace(/https?:\/\/[^\s)>]+/gi, "")
+    .replace(/\bwww\.[^\s)>]+/gi, "")
+    .replace(/\s*[—–-]\s*$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .trim();
+}
 const name =
   /^(?:[\p{Lu}][\p{L}.'’-]{1,30})(?:\s+[\p{Lu}][\p{L}.'’-]{1,30}){1,3}$/u;
 const position =
@@ -49,7 +61,10 @@ export function suggestResume(pages: readonly string[]) {
   pages.forEach((page, index) => {
     page.split(/\r?\n/).forEach((raw, line) => {
       const sourceLine = raw.trim().replace(/\s+/g, " ").slice(0, 300);
-      const cleaned = sourceLine.replace(/^(?:[•●▪*-]|\d+[.)])\s+/, "").trim();
+      const unwrapped = sourceLine
+        .replace(/^(?:[•●▪*-]|\d+[.)])\s+/, "")
+        .trim();
+      const cleaned = stripUrls(unwrapped);
       if (!cleaned || contact.test(cleaned) || /[<>]/.test(cleaned)) return;
       const [heading, ...rest] = cleaned.split(":");
       const section = resumeGroups.find((key) =>
@@ -76,7 +91,9 @@ export function suggestResume(pages: readonly string[]) {
       }
       const value = section ? rest.join(":").trim() : cleaned;
       if (
-        !/[\p{L}]/u.test(value) ||
+        !value ||
+        stripUrls(value) === "" ||
+        !/[\p{L}]{2,}/u.test(value) ||
         /^(?:present|current|ongoing)$/i.test(value)
       )
         return;

@@ -207,7 +207,7 @@ export const canonical = (value: string) =>
   aliases[normalize(value)] ?? normalize(value);
 const containsPhrase = (value: string, phrase: string) =>
   ` ${normalize(value)} `.includes(` ${phrase} `);
-const projectMatchesArea = (summary: string, area: string) =>
+export const projectMatchesArea = (summary: string, area: string) =>
   containsPhrase(summary, area) ||
   Object.entries(aliases).some(
     ([alias, target]) => target === area && containsPhrase(summary, alias),
