@@ -930,18 +930,23 @@ export function ProfileScreen() {
           <div
             role="radiogroup"
             aria-label="Profile selector"
-            className="flex flex-wrap gap-1.5"
+            className="inline-flex flex-wrap gap-1 rounded-[0.875rem] bg-sunk p-[3px]"
           >
             <button
               type="button"
               role="radio"
               aria-checked={selectedId === PERSONAL_ID}
               onClick={() => selectProfile(PERSONAL_ID)}
-              className={`btn min-h-9 px-3 text-xs ${
-                selectedId === PERSONAL_ID ? "btn-primary" : "btn-secondary"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[0.6875rem] px-3 py-1 text-xs font-medium transition-all ${
+                selectedId === PERSONAL_ID
+                  ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
+                  : "text-ink-2 hover:text-ink"
               }`}
             >
-              <UserCheck aria-hidden className="size-3.5" />
+              <UserCheck
+                aria-hidden
+                className={`size-3.5 ${selectedId === PERSONAL_ID ? "text-accent" : ""}`}
+              />
               Personal profile
             </button>
             {sampleCandidates.map((sample) => {
@@ -954,8 +959,10 @@ export function ProfileScreen() {
                   role="radio"
                   aria-checked={active}
                   onClick={() => selectProfile(sample.id)}
-                  className={`btn min-h-9 px-2.5 text-xs ${
-                    active ? "btn-primary" : "btn-secondary"
+                  className={`inline-flex min-h-9 items-center rounded-[0.6875rem] px-2.5 py-1 text-xs font-medium transition-all ${
+                    active
+                      ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
+                      : "text-ink-2 hover:text-ink"
                   }`}
                 >
                   Sample: {shortName}

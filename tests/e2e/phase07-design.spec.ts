@@ -77,12 +77,18 @@ test("the palette ignores old preferences, removes obsolete review routes and ke
   expect(removed.status()).toBe(404);
   await page.goto(app);
   const canvas = page.locator("html");
-  await expect(canvas).toHaveCSS("background-color", "rgb(245, 250, 255)");
+  await expect(canvas).toHaveCSS(
+    "background-color",
+    "lab(96.7443 -0.330746 -1.47088)",
+  );
 
   await page.goto(`${app}/app/discover/?q=Facets`);
   await expect(page.getByRole("searchbox")).toHaveValue("Facets");
   await expect(page.getByRole("radiogroup", { name: "Theme" })).toHaveCount(0);
-  await expect(canvas).toHaveCSS("background-color", "rgb(245, 250, 255)");
+  await expect(canvas).toHaveCSS(
+    "background-color",
+    "lab(96.7443 -0.330746 -1.47088)",
+  );
   expect(await canvas.getAttribute("data-theme")).toBeNull();
 
   await page.keyboard.press("Tab");

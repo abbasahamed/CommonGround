@@ -279,9 +279,6 @@ export function FounderScreen() {
               >
                 <PenLine aria-hidden className="size-4" /> Draft introduction
               </Link>
-              <p className="text-xs text-ink-3">
-                Review sources below, then tailor a draft.
-              </p>
             </>
           ) : (
             <>
@@ -309,7 +306,10 @@ export function FounderScreen() {
                 <h2 id="match-h" className="headline text-lg mb-2">
                   Match explanation
                 </h2>
-                <p className="text-sm text-ink-2">
+                <p
+                  className="text-sm text-ink-2"
+                  title="Fit describes how well available facts match. Coverage shows how much evidence could be compared."
+                >
                   {profileState.state === "loading" ? (
                     "Checking active profile…"
                   ) : profile ? (
@@ -318,32 +318,27 @@ export function FounderScreen() {
                       {isSample(profile) && (
                         <span className="text-mark"> (synthetic)</span>
                       )}
-                      .
                     </>
                   ) : profileState.state === "error" ? (
                     "Active profile could not be loaded."
                   ) : (
-                    "No profile selected, so nothing is scored."
+                    "No profile selected."
                   )}
-                </p>
-                <p className="mt-1.5 text-xs text-ink-3">
-                  Fit describes how well the available facts match. Coverage
-                  describes how much evidence we could actually compare.
                 </p>
                 {row && row.fit !== null && (
                   <p
-                    className={`mt-1.5 text-xs ${row.coverage < 0.5 ? "text-mark" : "text-ink-2"}`}
+                    className={`mt-1 text-xs ${row.coverage < 0.5 ? "text-mark" : "text-ink-3"}`}
                   >
                     Supported score:{" "}
-                    <strong>
+                    <strong className="num text-ink">
                       {Math.round(row.fit * row.coverage)} / 100 pts
                     </strong>{" "}
-                    ({Math.round(row.fit)} fit across{" "}
-                    {Math.round(row.coverage * 100)}% evidence coverage
+                    ({Math.round(row.fit)} fit ·{" "}
+                    {Math.round(row.coverage * 100)}% coverage
                     {row.coverage < 0.5
-                      ? " — limited evidence does not establish hiring odds"
+                      ? " · limited evidence, not hiring odds"
                       : ""}
-                    ).
+                    )
                   </p>
                 )}
               </div>
@@ -439,11 +434,23 @@ export function FounderScreen() {
                 </div>
               )}
             </dl>
-            <ul className="rule-list mt-6 border-t border-line">
-              {companyFacts.map((fact) => (
+            <ul className="rule-list mt-5 border-t border-line">
+              {companyFacts.slice(0, 3).map((fact) => (
                 <EvidenceItem key={fact.id} fact={fact} />
               ))}
             </ul>
+            {companyFacts.length > 3 && (
+              <details className="border-t border-line pt-2.5 text-xs">
+                <summary className="cursor-pointer font-medium text-accent hover:underline">
+                  Show {companyFacts.length - 3} more public sources
+                </summary>
+                <ul className="rule-list mt-1">
+                  {companyFacts.slice(3).map((fact) => (
+                    <EvidenceItem key={fact.id} fact={fact} />
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
 
           <section aria-labelledby="bg-h" className="workspace-panel">

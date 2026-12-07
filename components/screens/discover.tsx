@@ -411,9 +411,8 @@ export function DiscoverScreen() {
               Ranked for you
             </h2>
             <p className="text-xs text-ink-3">
-              Ordered by supported points. Fit describes how well the available
-              facts match. Coverage describes how much evidence we could
-              actually compare.
+              Weighted by confirmed overlap. Fit is match relevance, not hiring
+              probability.
             </p>
           </div>
           <DirectoryColumns />

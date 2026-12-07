@@ -20,13 +20,19 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="workspace-heading flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+    <header className="workspace-heading flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="max-w-3xl">
-        {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <h1 className="display">{title}</h1>
-        {lede && <p className="mt-3 max-w-[64ch] text-ink-2">{lede}</p>}
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <h1 className="display text-ink">{title}</h1>
+        {lede && (
+          <p className="mt-1.5 max-w-[60ch] text-[15px] leading-snug text-ink-2">
+            {lede}
+          </p>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
     </header>
   );
 }
@@ -306,16 +312,17 @@ export function SourceLink({
 export function Monogram({ name, size = 40 }: { name: string; size?: number }) {
   const initials = name
     .split(" ")
+    .filter(Boolean)
     .map((part) => part[0])
     .slice(0, 2)
     .join("");
   return (
     <span
       aria-hidden
-      className="headline inline-flex shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-ink-2"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-mark ring-1 ring-line"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
-      {initials}
+      {initials || "CG"}
     </span>
   );
 }

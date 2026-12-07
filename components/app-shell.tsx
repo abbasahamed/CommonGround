@@ -47,24 +47,41 @@ function StorageStatus() {
 
 function ProfileChip() {
   const { profile, state } = useActiveProfile();
+  const display = profile
+    ? profile.displayName.replace("Synthetic candidate · ", "")
+    : state.state === "loading"
+      ? "Loading…"
+      : state.state === "error"
+        ? "Unavailable"
+        : "No profile yet";
+  const initials =
+    display
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "CG";
+
   return (
     <Link
       href="/app/profile/"
-      className="group block border-t border-line pt-4 text-sm"
+      className="group flex items-center gap-2.5 rounded-[0.875rem] border-t border-line px-1.5 pt-3.5 pb-1 text-sm transition-colors hover:bg-sunk/60"
     >
-      <span className="eyebrow block">Active profile</span>
-      <span className="mt-1 block truncate font-semibold group-hover:text-accent">
-        {profile
-          ? profile.displayName.replace("Synthetic candidate · ", "")
-          : state.state === "loading"
-            ? "Loading…"
-            : state.state === "error"
-              ? "Unavailable"
-              : "No profile yet"}
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-mark"
+      >
+        {initials}
       </span>
-      {isSample(profile) && (
-        <span className="mt-0.5 block text-xs text-mark">Synthetic sample</span>
-      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-ink group-hover:text-accent">
+          {display}
+        </span>
+        <span className="block truncate text-xs text-ink-3">
+          {isSample(profile) ? "Synthetic sample" : "Browser profile"}
+        </span>
+      </span>
     </Link>
   );
 }
@@ -82,8 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       className={`workspace-shell min-h-dvh md:grid ${
         directory
-          ? "directory-shell md:grid-cols-[204px_minmax(0,1fr)]"
-          : "md:grid-cols-[192px_minmax(0,1fr)] lg:grid-cols-[224px_minmax(0,1fr)]"
+          ? "directory-shell md:grid-cols-[244px_minmax(0,1fr)]"
+          : "md:grid-cols-[244px_minmax(0,1fr)]"
       }`}
     >
       <a
@@ -93,38 +110,52 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      {/* Desktop rail */}
+      {/* Desktop rail matching CampusOne neutral sidebar */}
       <aside
         aria-label="Workspace navigation and profile"
         className="workspace-rail sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line px-4 py-6 md:flex"
       >
-        <Link href="/app/" aria-label="CommonGround workspace home">
+        <Link
+          href="/app/"
+          aria-label="CommonGround workspace home"
+          className="px-2 py-1"
+        >
           <Wordmark />
         </Link>
-        <nav aria-label="Workspace">
-          <ul className="space-y-0.5">
-            {nav.map(({ href, label, icon: Icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active(href) ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${active(href) ? "bg-accent-soft font-semibold text-accent" : "text-ink-2 hover:bg-accent-soft hover:text-ink"}`}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                </Link>
-              </li>
-            ))}
+        <nav aria-label="Workspace" className="mt-2">
+          <ul className="space-y-1">
+            {nav.map(({ href, label, icon: Icon }) => {
+              const isSelected = active(href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={isSelected ? "page" : undefined}
+                    className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-all duration-150 ${
+                      isSelected
+                        ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_oklch(0_0_0/0.06),0_0_0_1px_var(--line)]"
+                        : "font-medium text-ink-2 hover:bg-sunk hover:text-ink"
+                    }`}
+                  >
+                    <Icon
+                      aria-hidden
+                      className={`size-[18px] shrink-0 ${isSelected ? "text-accent" : "text-ink-2"}`}
+                    />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
-        <div className="mt-auto space-y-4">
+        <div className="mt-auto space-y-3">
           <ProfileChip />
           <StorageStatus />
         </div>
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex min-h-14 items-center border-b border-line bg-surface px-4 md:hidden">
+      <header className="sticky top-0 z-30 flex min-h-14 items-center border-b border-line bg-paper/90 px-4 backdrop-blur-md md:hidden">
         <Link href="/app/" aria-label="CommonGround workspace home">
           <Wordmark />
         </Link>
@@ -135,8 +166,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className={
           directory
-            ? "directory-main w-full min-w-0 px-4 pt-4 pb-28 md:px-6 md:pt-5 md:pb-16 xl:px-8"
-            : "mx-auto w-full max-w-[1180px] px-4 pt-6 pb-28 sm:px-8 md:pt-9 md:pb-16 lg:px-12"
+            ? "directory-main w-full min-w-0 px-4 pt-5 pb-32 md:px-7 md:pt-8 md:pb-16 xl:px-10"
+            : "mx-auto w-full max-w-[1088px] px-4 pt-5 pb-32 sm:px-7 md:px-11 md:pt-10 md:pb-16"
         }
       >
         {children}
@@ -145,22 +176,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile tab bar */}
+      {/* Mobile floating glass dock modeled on CampusOne */}
       <nav
         aria-label="Workspace"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-3 bottom-3 z-30 mx-auto grid max-w-[29rem] grid-cols-4 gap-0.5 rounded-[1.75rem] border border-line/90 bg-surface/92 p-1.5 shadow-[var(--shadow-float)] backdrop-blur-xl md:hidden"
       >
-        {nav.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active(href) ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${active(href) ? "bg-accent-soft text-accent" : "text-ink-3"}`}
-          >
-            <Icon aria-hidden className="size-5" />
-            {label}
-          </Link>
-        ))}
+        {nav.map(({ href, label, icon: Icon }) => {
+          const isSelected = active(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isSelected ? "page" : undefined}
+              className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[1.125rem] py-1 text-[11px] leading-tight transition-colors ${
+                isSelected
+                  ? "bg-accent-soft font-semibold text-mark"
+                  : "font-medium text-ink-2 hover:bg-sunk/60"
+              }`}
+            >
+              <Icon
+                aria-hidden
+                className={`size-[19px] ${isSelected ? "text-accent" : ""}`}
+              />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

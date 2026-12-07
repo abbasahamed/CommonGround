@@ -194,34 +194,42 @@ export function TrackerScreen() {
 
       {all.length > 0 && (
         <>
-          {/* Summary counts + search/filter toolbar */}
+          {/* Open-canvas summary + CampusOne segmented controls */}
           <section
             aria-label="Tracker controls"
-            className="workspace-panel mt-5 space-y-3"
+            className="mt-4 flex flex-col gap-3 border-b border-line pb-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{latestByFounder.size}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {latestByFounder.size}
+                  </strong>{" "}
                   {latestByFounder.size === 1 ? "founder" : "founders"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{savedDraftCount}</strong> saved{" "}
-                  {savedDraftCount === 1 ? "draft" : "drafts"}
+                  <strong className="font-semibold text-ink">
+                    {savedDraftCount}
+                  </strong>{" "}
+                  saved {savedDraftCount === 1 ? "draft" : "drafts"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{selfTestCount}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {selfTestCount}
+                  </strong>{" "}
                   {selfTestCount === 1 ? "self-test" : "self-tests"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{outcomeCount}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {outcomeCount}
+                  </strong>{" "}
                   {outcomeCount === 1 ? "outcome" : "outcomes"}
                 </span>
               </div>
               <div
                 role="radiogroup"
                 aria-label="Filter events"
-                className="flex flex-wrap gap-1"
+                className="inline-flex flex-wrap gap-1 rounded-[0.875rem] bg-sunk p-[3px]"
               >
                 {filters.map(([value, label]) => (
                   <button
@@ -237,7 +245,11 @@ export function TrackerScreen() {
                         { scroll: false },
                       )
                     }
-                    className={`min-h-11 min-w-11 rounded-lg px-3 text-[13px] font-semibold ${filter === value ? "bg-accent-soft text-accent" : "text-ink-3 hover:text-ink"}`}
+                    className={`min-h-10 min-w-11 rounded-[0.6875rem] px-3 text-[13px] font-medium transition-all ${
+                      filter === value
+                        ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
+                        : "text-ink-2 hover:text-ink"
+                    }`}
                   >
                     {label}
                   </button>

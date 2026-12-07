@@ -125,7 +125,7 @@ export function ProfileOverviewCard({
   return (
     <section
       aria-label="Profile overview"
-      className="rounded-2xl border border-[#cfe2f8] bg-gradient-to-br from-[#edf7ff] via-[#e2f0ff] to-[#d4e8fd] p-4"
+      className="rounded-[1.375rem] bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -135,14 +135,14 @@ export function ProfileOverviewCard({
                 ? name.replace(/^Synthetic candidate\s*·\s*/i, "") || "Sample"
                 : name.trim() || "Your Name"
             }
-            size={42}
+            size={44}
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="headline text-lg text-ink sm:text-xl">
                 {name.trim() || "Add your name"}
               </h2>
-              <span className="rounded-full bg-[#ffffffcc] px-2 py-0.5 text-[11px] font-medium text-ink-2">
+              <span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11px] font-medium text-ink-2">
                 {isReadOnlySample
                   ? "Read-only sample"
                   : (goalLabels[goal] ?? goal)}
@@ -160,13 +160,13 @@ export function ProfileOverviewCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="rounded-lg border border-[#c7ddf5] bg-[#ffffffcc] px-2.5 py-1.5 font-medium text-ink">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-xl bg-sunk px-2.5 py-1.5 font-medium text-ink">
             <strong className="num text-accent">{confirmedCount}</strong>{" "}
             confirmed
           </span>
           {pendingCount > 0 && (
-            <span className="rounded-lg border border-dashed border-mark/40 bg-[#ffffffcc] px-2.5 py-1.5 font-medium text-mark">
+            <span className="rounded-xl border border-dashed border-mark/40 bg-paper px-2.5 py-1.5 font-medium text-mark">
               <strong className="num">{pendingCount}</strong> pending review
             </span>
           )}
@@ -174,11 +174,11 @@ export function ProfileOverviewCard({
       </div>
 
       {(roles.length > 0 || locationSummary || isReadOnlySample) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#cde0f6] pt-2 text-xs text-ink-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5 text-xs text-ink-2">
           {roles.map((role) => (
             <span
               key={role}
-              className="rounded-full bg-[#ffffffcc] px-2 py-0.5 font-medium text-ink"
+              className="rounded-full bg-sunk px-2.5 py-0.5 font-medium text-ink"
             >
               {role}
             </span>
@@ -1485,7 +1485,51 @@ export function ResumeImportSection({
         </p>
       )}
 
-      {importSummary && (
+      {importSummary && pendingCount === 0 && !importSummary.noUsableFacts && (
+        <details className="mt-3 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-xs">
+          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-medium text-ink">
+            <span>
+              Resume reviewed ·{" "}
+              <span className="font-normal text-ink-2">
+                {pluralLabel(importSummary.counts.skills, "skill", "skills")},{" "}
+                {pluralLabel(
+                  importSummary.counts.projects,
+                  "project",
+                  "projects",
+                )}
+                ,{" "}
+                {pluralLabel(
+                  importSummary.counts.education,
+                  "education",
+                  "education",
+                )}
+              </span>
+            </span>
+            <span className="text-accent">Details</span>
+          </summary>
+          <div className="mt-2.5 space-y-2 border-t border-line pt-2.5 text-ink-2">
+            {importSummary.summaryContext && (
+              <p className="leading-relaxed">{importSummary.summaryContext}</p>
+            )}
+            {rawText && (
+              <details>
+                <summary className="cursor-pointer font-medium text-ink-3 hover:text-ink">
+                  Inspect extracted text (memory only)
+                </summary>
+                <textarea
+                  aria-label="Extracted text"
+                  readOnly
+                  rows={4}
+                  value={rawText}
+                  className="field mt-2 min-h-20 bg-surface font-mono text-[11px] text-ink-2"
+                />
+              </details>
+            )}
+          </div>
+        </details>
+      )}
+
+      {importSummary && (pendingCount > 0 || importSummary.noUsableFacts) && (
         <div className="mt-3 space-y-2.5 border-t border-line pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
