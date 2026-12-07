@@ -51,5 +51,14 @@ export function useLocal(key: string) {
   );
 }
 
+export const PERSONAL_ID = "personal-candidate";
 export const ACTIVE_PROFILE = "cg-profile";
 export const PROFILE_CHANGE = "cg-profile-change";
+
+let profileDirty = false;
+export function setProfileFormDirty(dirty: boolean) {
+  profileDirty = dirty;
+}
+export function isProfileFormDirty() {
+  return profileDirty;
+}

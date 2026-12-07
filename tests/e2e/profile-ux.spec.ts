@@ -13,15 +13,18 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     page,
   }) => {
     await page.goto(`${app}/app/profile/`);
-    await page.getByRole("textbox", { name: "Display name" }).waitFor();
+    await expect(
+      page.getByRole("heading", { name: "Create your profile" }),
+    ).toBeVisible();
 
-    // Validation requires display name
+    // Validation requires display name and auto-opens Preferences editor
     await page
       .getByRole("button", { name: "Save profile", exact: true })
       .click();
     await expect(
       page.getByText(/Enter your display name so your overview/),
     ).toBeVisible();
+    await page.getByRole("textbox", { name: "Display name" }).waitFor();
 
     await page
       .getByRole("textbox", { name: "Display name" })
@@ -60,6 +63,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     ).toHaveCount(0);
 
     // Skills chip normalization + duplicate prevention
+    await page.getByRole("button", { name: "Add skill" }).click();
     const skillsBox = page.getByRole("combobox", { name: "Confirmed skills" });
     await skillsBox.fill("typescript");
     await skillsBox.press("Enter");
@@ -93,23 +97,28 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await page.getByRole("button", { name: "Discard edits" }).click();
     await expect(page.getByText("All changes saved")).toBeVisible();
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("");
+      page.getByRole("heading", { name: "Create your profile" }),
+    ).toBeVisible();
 
     // Switching to sample locks inputs clearly
-    await page.getByRole("radio", { name: "Sample: Applied ML" }).click();
-    await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toBeDisabled();
+    await page.locator("button[data-profile-switcher]:visible").first().click();
+    await page.getByRole("menuitemradio", { name: /Applied ML/i }).click();
     await expect(
       page.getByText("Read-only sample", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Edit preferences" }),
+    ).toHaveCount(0);
   });
 
   test("second-year undergraduate journey saves cleanly, persists on reload, ranks founders, and generates grounded draft", async ({
     page,
   }) => {
     await page.goto(`${app}/app/profile/`);
+    await page
+      .locator("#section-preferences")
+      .getByRole("button", { name: "Edit preferences" })
+      .click();
     await page.getByRole("textbox", { name: "Display name" }).waitFor();
 
     await page
@@ -139,6 +148,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       .selectOption("internship");
     await page.getByRole("checkbox", { name: /Prefer remote work/ }).check();
 
+    await page.getByRole("button", { name: "Add skill" }).click();
     const skillsBox = page.getByRole("combobox", { name: "Confirmed skills" });
     for (const skill of ["python", "c++", "typescript", "react", "git"]) {
       await skillsBox.fill(skill);
@@ -196,6 +206,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await page.getByRole("button", { name: "Save education" }).click();
 
     // Add interests
+    await page.getByRole("button", { name: "Add interest" }).click();
     const interestsBox = page.getByRole("combobox", {
       name: "Confirmed interests",
     });
@@ -215,9 +226,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await expect(
       page.getByRole("heading", { name: "Ananya Iyer" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Remove Platform Engineer" }),
-    ).toBeVisible();
+    await expect(page.getByText("Platform Engineer").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "TracePulse" }),
     ).toBeVisible();
@@ -257,6 +266,10 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(`${app}/app/profile/`);
+      await page
+        .locator("#section-preferences")
+        .getByRole("button", { name: "Edit preferences" })
+        .click();
       await page.getByRole("textbox", { name: "Display name" }).waitFor();
 
       const overflow = await page.evaluate(
@@ -292,7 +305,9 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     });
 
     await page.goto(`${app}/app/profile/`);
-    await page.getByRole("textbox", { name: "Display name" }).waitFor();
+    await expect(
+      page.getByRole("heading", { name: "Create your profile" }),
+    ).toBeVisible();
 
     const marker = "SyntheticSignalResumeToken";
     await page
@@ -329,8 +344,8 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
 
     // 1. Direct autofill of name, summary counts, pending skills/projects/education, neutral empty experience
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("Ananya Iyer");
+      page.getByRole("heading", { name: "Ananya Iyer" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Resume imported" }),
     ).toBeVisible();
@@ -356,9 +371,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       .fill("Docker Compose");
     await page.getByRole("button", { name: "Save Docker" }).click();
     await page.getByRole("button", { name: "Confirm Docker Compose" }).click();
-    await expect(
-      page.getByRole("button", { name: "Remove Docker Compose" }),
-    ).toBeVisible();
+    await expect(page.getByText("Docker Compose").first()).toBeVisible();
 
     await page
       .getByRole("button", { name: "Dismiss Blockchain buzzwords" })
@@ -377,6 +390,7 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       .fill("Verified offline tile rendering across test corridors");
     await page.getByRole("button", { name: "Save project" }).click();
 
+    await page.getByRole("button", { name: "Edit skills" }).click();
     const skillsBox = page.getByRole("combobox", { name: "Confirmed skills" });
     await skillsBox.fill("Playwright");
     await skillsBox.press("Enter");
@@ -401,14 +415,10 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
 
     await page.reload();
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("Ananya Iyer");
-    await expect(
-      page.getByRole("button", { name: "Remove C++" }),
+      page.getByRole("heading", { name: "Ananya Iyer" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Remove Playwright" }),
-    ).toBeVisible();
+    await expect(page.getByText("C++").first()).toBeVisible();
+    await expect(page.getByText("Playwright").first()).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "SIGNAL - Cellular Infrastructure Explorer",
@@ -425,8 +435,8 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       .locator("input[type=file]")
       .setInputFiles(pdfFile(["Ravi Kumar", "SKILLS", "GraphQL"]));
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("Ananya Iyer");
+      page.getByRole("heading", { name: "Ananya Iyer" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Use Ravi Kumar" }),
     ).toBeVisible();
@@ -440,11 +450,9 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       page.getByRole("button", { name: "Confirm GraphQL" }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("Ananya Iyer");
-    await expect(
-      page.getByRole("button", { name: "Remove Playwright" }),
+      page.getByRole("heading", { name: "Ananya Iyer" }),
     ).toBeVisible();
+    await expect(page.getByText("Playwright").first()).toBeVisible();
 
     // 5. Discovery + Founder + Draft grounding check
     await page.getByRole("link", { name: "Open discovery" }).click();
@@ -477,7 +485,9 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     page,
   }) => {
     await page.goto(`${app}/app/profile/`);
-    await page.getByRole("textbox", { name: "Display name" }).waitFor();
+    await expect(
+      page.getByRole("heading", { name: "Create your profile" }),
+    ).toBeVisible();
 
     await page
       .locator("input[type=file]")
@@ -509,8 +519,8 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       );
 
     await expect(
-      page.getByRole("textbox", { name: "Display name" }),
-    ).toHaveValue("Aarav Mehta");
+      page.getByRole("heading", { name: "Aarav Mehta" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Resume imported" }),
     ).toBeVisible();
@@ -563,5 +573,79 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await expect(page.locator("#section-projects")).toContainText(
       "marks, timetable, fees and events",
     );
+  });
+
+  test("sidebar and mobile profile switcher avoids duplicate nav, supports Escape, protects unsaved edits, and isolates samples", async ({
+    page,
+  }) => {
+    await page.goto(`${app}/app/`);
+
+    // 1. Sidebar Profile opens /app/profile/
+    await page
+      .getByRole("navigation", { name: "Workspace" })
+      .getByRole("link", { name: "Profile" })
+      .click();
+    await expect(page).toHaveURL(/\/app\/profile\//);
+
+    // 2. Bottom candidate identity opens switcher menu instead of navigating away
+    const switcher = page
+      .locator("button[data-profile-switcher]:visible")
+      .first();
+    await switcher.click();
+    await expect(
+      page.getByRole("menu", { name: "Active profile" }),
+    ).toBeVisible();
+
+    // 3. Escape closes menu and restores focus to trigger
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("menu", { name: "Active profile" }),
+    ).toHaveCount(0);
+    await expect(switcher).toBeFocused();
+
+    // 4. Switch to Platform engineering sample via switcher stays on current screen (/app/discover/)
+    await page.goto(`${app}/app/discover/`);
+    await switcher.click();
+    await page
+      .getByRole("menuitemradio", { name: /Platform engineering/i })
+      .click();
+    await expect(page).toHaveURL(/\/app\/discover\//);
+    await expect(
+      page.getByRole("region", { name: "Ranked for you" }),
+    ).toBeVisible();
+
+    // 5. Unsaved edits prompt explicit confirmation before switching profiles
+    await page.goto(`${app}/app/profile/`);
+    await page
+      .getByRole("button", { name: "Switch to Personal profile" })
+      .click();
+    await page
+      .locator("#section-preferences")
+      .getByRole("button", { name: "Edit preferences" })
+      .click();
+    await page
+      .getByRole("textbox", { name: "Display name" })
+      .fill("Dirty Name");
+    await switcher.click();
+    await page.getByRole("menuitemradio", { name: /Applied ML/i }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Discard unsaved edits?" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Dirty Name");
+
+    // 6. Mobile switcher works inside mobile top header
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileSwitcher = page
+      .locator("button[data-profile-switcher]:visible")
+      .first();
+    await mobileSwitcher.click();
+    await page.getByRole("menuitemradio", { name: /Applied ML/i }).click();
+    await page.getByRole("button", { name: /Discard & switch/i }).click();
+    await expect(
+      page.getByRole("heading", { name: /Applied ML/i }),
+    ).toBeVisible();
   });
 });

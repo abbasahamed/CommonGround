@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   Compass,
+  Edit3,
   Lightbulb,
   RotateCcw,
   SlidersHorizontal,
   Trash2,
-  UserCheck,
   Wrench,
 } from "lucide-react";
 import {
@@ -31,6 +31,7 @@ import {
   workspace,
   writeLocal,
 } from "../workspace";
+import { setProfileFormDirty } from "../local-pointers";
 import { ErrorNotice, Loading, Notice, PageHeader, Status } from "../ui";
 import { PendingChipTray, SearchableMultiSelect } from "../profile-controls";
 import {
@@ -339,13 +340,19 @@ function serializeForm(form: ProfileFormState): string {
   return JSON.stringify(form);
 }
 
-function shortSampleLabel(displayName: string): string {
-  return displayName.replace(/^Synthetic candidate\s*·\s*/i, "");
-}
-
 function findSampleById(id: string): CandidateProfile | undefined {
   return sampleCandidates.find((sample) => sample.id === id);
 }
+
+const GOAL_LABELS: Record<string, string> = {
+  internship: "Internship opportunity",
+  networking: "Networking & team intro",
+  advice: "Engineering advice",
+  learning: "Learning about this space",
+  collaboration: "Open-source / collaboration",
+  full_time: "Full-time outreach",
+  exploratory: "Exploratory conversation",
+};
 
 export function ProfileScreen() {
   const [selectedId, setSelectedId] = useState(PERSONAL_ID);
@@ -370,6 +377,10 @@ export function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [bulkAcknowledge, setBulkAcknowledge] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [editingPreferences, setEditingPreferences] = useState(false);
+  const [editingSkills, setEditingSkills] = useState(false);
+  const [showAllSkills, setShowAllSkills] = useState(false);
+  const [editingInterests, setEditingInterests] = useState(false);
 
   const activeSample = findSampleById(selectedId);
   const readOnly = Boolean(activeSample);
@@ -439,6 +450,11 @@ export function ProfileScreen() {
   }, []);
 
   useEffect(() => {
+    setProfileFormDirty(isDirty);
+    return () => setProfileFormDirty(false);
+  }, [isDirty]);
+
+  useEffect(() => {
     if (!isDirty) return;
     function onBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
@@ -448,7 +464,7 @@ export function ProfileScreen() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isDirty]);
 
-  async function selectProfile(id: string) {
+  const selectProfile = useCallback(async (id: string) => {
     setSelectedId(id);
     writeLocal(ACTIVE_PROFILE, id);
     window.dispatchEvent(new Event(PROFILE_CHANGE));
@@ -459,6 +475,9 @@ export function ProfileScreen() {
     setExtractedText(undefined);
     setResumeError(undefined);
     setBulkAcknowledge(false);
+    setEditingPreferences(false);
+    setEditingSkills(false);
+    setEditingInterests(false);
 
     const sample = findSampleById(id);
     if (sample) {
@@ -480,7 +499,21 @@ export function ProfileScreen() {
       setForm(nextForm);
       setBaselineSnapshot(serializeForm(nextForm));
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    function syncFromSwitcher() {
+      const nextId =
+        typeof window !== "undefined"
+          ? (window.localStorage.getItem(ACTIVE_PROFILE) ?? PERSONAL_ID)
+          : PERSONAL_ID;
+      if (nextId !== selectedId) {
+        void selectProfile(nextId);
+      }
+    }
+    window.addEventListener(PROFILE_CHANGE, syncFromSwitcher);
+    return () => window.removeEventListener(PROFILE_CHANGE, syncFromSwitcher);
+  }, [selectedId, selectProfile]);
 
   function applyParsedResume(doc: ResumeDocumentResult, rawText: string) {
     if (readOnly) return;
@@ -852,7 +885,8 @@ export function ProfileScreen() {
       setError(
         "Enter your display name so your overview and drafts address founders clearly.",
       );
-      document.getElementById("candidate-name")?.focus();
+      setEditingPreferences(true);
+      setTimeout(() => document.getElementById("candidate-name")?.focus(), 0);
       return;
     }
 
@@ -920,79 +954,23 @@ export function ProfileScreen() {
   }
 
   const headline = useMemo(() => buildHeadline(form), [form]);
+  const visibleConfirmedSkills = showAllSkills
+    ? form.confirmedSkills
+    : form.confirmedSkills.slice(0, 10);
+  const hiddenSkillCount = Math.max(0, form.confirmedSkills.length - 10);
 
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="Candidate profile"
-        lede="Local-first profile for matching and outreach."
-        actions={
-          <div
-            role="radiogroup"
-            aria-label="Profile selector"
-            className="inline-flex flex-wrap gap-1 rounded-[0.875rem] bg-sunk p-[3px]"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selectedId === PERSONAL_ID}
-              onClick={() => selectProfile(PERSONAL_ID)}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[0.6875rem] px-3 py-1 text-xs font-medium transition-all ${
-                selectedId === PERSONAL_ID
-                  ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
-                  : "text-ink-2 hover:text-ink"
-              }`}
-            >
-              <UserCheck
-                aria-hidden
-                className={`size-3.5 ${selectedId === PERSONAL_ID ? "text-accent" : ""}`}
-              />
-              Personal profile
-            </button>
-            {sampleCandidates.map((sample) => {
-              const active = selectedId === sample.id;
-              const shortName = shortSampleLabel(sample.displayName);
-              return (
-                <button
-                  key={sample.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => selectProfile(sample.id)}
-                  className={`inline-flex min-h-9 items-center rounded-[0.6875rem] px-2.5 py-1 text-xs font-medium transition-all ${
-                    active
-                      ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
-                      : "text-ink-2 hover:text-ink"
-                  }`}
-                >
-                  Sample: {shortName}
-                </button>
-              );
-            })}
-          </div>
-        }
+        lede="Local-first portfolio for founder matching and introductions."
       />
 
       {loading ? (
         <Loading label="Loading your profile…" />
       ) : (
         <div className="mt-4 space-y-3.5 pb-24 sm:pb-10">
-          {readOnly && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-2 text-xs text-ink-2">
-              <span>
-                Read-only sample preset ({catalog.founders.length} founders).
-              </span>
-              <button
-                type="button"
-                onClick={() => selectProfile(PERSONAL_ID)}
-                className="font-semibold text-accent underline underline-offset-2 hover:text-ink"
-              >
-                Switch to Personal profile
-              </button>
-            </div>
-          )}
-
-          {/* Profile Overview */}
+          {/* Signature Profile Overview */}
           <ProfileOverviewCard
             name={form.displayName}
             headline={headline}
@@ -1003,6 +981,15 @@ export function ProfileScreen() {
             confirmedCount={totalConfirmed}
             pendingCount={totalPending}
             isReadOnlySample={readOnly}
+            editingPreferences={!readOnly && editingPreferences}
+            onEditPreferences={
+              readOnly
+                ? undefined
+                : () => setEditingPreferences((prev) => !prev)
+            }
+            onSwitchToPersonal={
+              readOnly ? () => void selectProfile(PERSONAL_ID) : undefined
+            }
           />
 
           {error && (
@@ -1127,7 +1114,7 @@ export function ProfileScreen() {
             }}
           />
 
-          {/* Identity & Career Preferences */}
+          {/* Career Preferences (summary-first) */}
           <SectionCard
             id="section-preferences"
             title="Preferences"
@@ -1135,144 +1122,235 @@ export function ProfileScreen() {
             icon={
               <SlidersHorizontal aria-hidden className="size-4 text-accent" />
             }
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="candidate-name" className="label">
-                  Display name
-                </label>
-                <input
-                  id="candidate-name"
-                  type="text"
-                  disabled={readOnly}
-                  value={form.displayName}
-                  placeholder="e.g. Ananya Iyer"
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      displayName: e.target.value,
-                    }))
-                  }
-                  className="field text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="outreach-goal" className="label">
-                  Introduction goal
-                </label>
-                <select
-                  id="outreach-goal"
-                  disabled={readOnly}
-                  value={form.intent}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      intent: e.target.value as Intent,
-                    }))
-                  }
-                  className="field text-sm"
+            action={
+              !readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setEditingPreferences((prev) => !prev)}
+                  className="btn btn-secondary min-h-9 px-3 text-xs"
                 >
-                  <option value="internship">Internship opportunity</option>
-                  <option value="networking">
-                    Networking &amp; team intro
-                  </option>
-                  <option value="advice">Engineering advice</option>
-                  <option value="learning">Learning about this space</option>
-                  <option value="collaboration">
-                    Open-source / collaboration
-                  </option>
-                </select>
-              </div>
-
-              <SearchableMultiSelect
-                id="desired-roles"
-                label="Desired roles"
-                hint="Select one or more target roles, or type your own."
-                values={form.roles}
-                options={ROLE_OPTIONS}
-                placeholder="Search roles (e.g. Frontend Engineer)…"
-                disabled={readOnly}
-                chipTone="accent"
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, roles: next }))
-                }
-              />
-
-              <SearchableMultiSelect
-                id="industries"
-                label="Industries"
-                hint="Select sectors to prioritize."
-                values={form.industries}
-                options={INDUSTRY_OPTIONS}
-                placeholder="Search industries (e.g. Developer Tools)…"
-                disabled={readOnly}
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, industries: next }))
-                }
-              />
-
-              <SearchableMultiSelect
-                id="preferred-cities"
-                label="Preferred cities"
-                hint="Add locations you can work from or relocate to."
-                values={form.cities}
-                options={CITY_OPTIONS}
-                placeholder="Search cities (e.g. Chennai, Bengaluru)…"
-                disabled={readOnly}
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, cities: next }))
-                }
-              />
-
-              <div className="flex items-end">
-                <label className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink">
+                  <Edit3 aria-hidden className="size-3.5" />
+                  {editingPreferences ? "Done" : "Edit preferences"}
+                </button>
+              )
+            }
+          >
+            {editingPreferences && !readOnly ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="candidate-name" className="label">
+                    Display name
+                  </label>
                   <input
-                    type="checkbox"
-                    disabled={readOnly}
-                    checked={form.remote}
+                    id="candidate-name"
+                    type="text"
+                    value={form.displayName}
+                    placeholder="e.g. Ananya Iyer"
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        remote: e.target.checked,
+                        displayName: e.target.value,
                       }))
                     }
-                    className="size-4 accent-[var(--accent)]"
+                    className="field text-sm"
                   />
-                  <span>
-                    <strong className="font-semibold">
-                      Prefer remote work
-                    </strong>
-                    <span className="block text-xs text-ink-3">
-                      Include remote-friendly teams
+                </div>
+
+                <div>
+                  <label htmlFor="outreach-goal" className="label">
+                    Introduction goal
+                  </label>
+                  <select
+                    id="outreach-goal"
+                    value={form.intent}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        intent: e.target.value as Intent,
+                      }))
+                    }
+                    className="field text-sm"
+                  >
+                    <option value="internship">Internship opportunity</option>
+                    <option value="networking">
+                      Networking &amp; team intro
+                    </option>
+                    <option value="advice">Engineering advice</option>
+                    <option value="learning">Learning about this space</option>
+                    <option value="collaboration">
+                      Open-source / collaboration
+                    </option>
+                  </select>
+                </div>
+
+                <SearchableMultiSelect
+                  id="desired-roles"
+                  label="Desired roles"
+                  hint="Select one or more target roles, or type your own."
+                  values={form.roles}
+                  options={ROLE_OPTIONS}
+                  placeholder="Search roles (e.g. Frontend Engineer)…"
+                  chipTone="accent"
+                  onChange={(next) =>
+                    setForm((prev) => ({ ...prev, roles: next }))
+                  }
+                />
+
+                <SearchableMultiSelect
+                  id="industries"
+                  label="Industries"
+                  hint="Select sectors to prioritize."
+                  values={form.industries}
+                  options={INDUSTRY_OPTIONS}
+                  placeholder="Search industries (e.g. Developer Tools)…"
+                  onChange={(next) =>
+                    setForm((prev) => ({ ...prev, industries: next }))
+                  }
+                />
+
+                <SearchableMultiSelect
+                  id="preferred-cities"
+                  label="Preferred cities"
+                  hint="Add locations you can work from or relocate to."
+                  values={form.cities}
+                  options={CITY_OPTIONS}
+                  placeholder="Search cities (e.g. Chennai, Bengaluru)…"
+                  onChange={(next) =>
+                    setForm((prev) => ({ ...prev, cities: next }))
+                  }
+                />
+
+                <div className="flex items-end">
+                  <label className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={form.remote}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          remote: e.target.checked,
+                        }))
+                      }
+                      className="size-4 accent-[var(--accent)]"
+                    />
+                    <span>
+                      <strong className="font-semibold">
+                        Prefer remote work
+                      </strong>
+                      <span className="block text-xs text-ink-3">
+                        Include remote-friendly teams
+                      </span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                </div>
               </div>
-            </div>
+            ) : (
+              <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="font-medium text-ink-3">Desired roles</dt>
+                  <dd className="mt-1 text-sm text-ink">
+                    {form.roles.length > 0
+                      ? form.roles.join(" · ")
+                      : "Any role"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink-3">Industries</dt>
+                  <dd className="mt-1 text-sm text-ink">
+                    {form.industries.length > 0
+                      ? form.industries.join(" · ")
+                      : "Open"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink-3">Locations</dt>
+                  <dd className="mt-1 text-sm text-ink">
+                    {[
+                      form.cities.length > 0
+                        ? form.cities.join(" · ")
+                        : undefined,
+                      form.remote ? "Remote open" : undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Flexible"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink-3">Goal</dt>
+                  <dd className="mt-1 text-sm text-ink">
+                    {GOAL_LABELS[form.intent] ?? form.intent}
+                  </dd>
+                </div>
+              </dl>
+            )}
           </SectionCard>
 
-          {/* Skills */}
+          {/* Skills (summary-first chips + always-accessible pending tray) */}
           <SectionCard
             id="section-skills"
-            title="Technical skills"
+            title="Skills"
             description="Confirmed skills power technical matching; pending CV suggestions stay excluded until confirmed."
             icon={<Wrench aria-hidden className="size-4 text-accent" />}
+            action={
+              !readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setEditingSkills((prev) => !prev)}
+                  className="btn btn-secondary min-h-9 px-3 text-xs"
+                >
+                  <Edit3 aria-hidden className="size-3.5" />
+                  {editingSkills
+                    ? "Done"
+                    : form.confirmedSkills.length > 0
+                      ? "Edit skills"
+                      : "Add skill"}
+                </button>
+              )
+            }
           >
-            <SearchableMultiSelect
-              id="skills-input"
-              label="Confirmed skills"
-              hint="Press Enter or pick a suggestion to add."
-              values={form.confirmedSkills}
-              options={SKILL_OPTIONS}
-              placeholder="Add skill (e.g. Python, TypeScript, React, Git)…"
-              disabled={readOnly}
-              formatValue={formatSkillLabel}
-              chipTone="accent"
-              onChange={(next) =>
-                setForm((prev) => ({ ...prev, confirmedSkills: next }))
-              }
-            />
+            {editingSkills && !readOnly ? (
+              <SearchableMultiSelect
+                id="skills-input"
+                label="Confirmed skills"
+                hint="Press Enter or pick a suggestion to add."
+                values={form.confirmedSkills}
+                options={SKILL_OPTIONS}
+                placeholder="Add skill (e.g. Python, TypeScript, React, Git)…"
+                formatValue={formatSkillLabel}
+                chipTone="accent"
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, confirmedSkills: next }))
+                }
+              />
+            ) : form.confirmedSkills.length > 0 ? (
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {visibleConfirmedSkills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-strong"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                  {hiddenSkillCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSkills((v) => !v)}
+                      className="px-2 py-1 text-xs font-medium text-accent underline underline-offset-2"
+                    >
+                      {showAllSkills
+                        ? "Show fewer"
+                        : `Show all ${form.confirmedSkills.length} (+${hiddenSkillCount})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="py-1 text-xs text-ink-3">
+                No confirmed skills yet.
+              </p>
+            )}
 
             <PendingChipTray
               categoryLabel="Skills"
@@ -1295,47 +1373,77 @@ export function ProfileScreen() {
             onRemove={(id) => removeRow("projects", id)}
           />
 
-          {/* Experience & Education side-by-side on desktop */}
-          <div className="grid gap-3.5 lg:grid-cols-2">
-            <ExperienceSection
-              rows={form.experience}
-              disabled={readOnly}
-              onSave={(summary, confirmed, existingId) =>
-                upsertRow("experience", summary, confirmed, existingId)
-              }
-              onToggleConfirm={(id) => toggleRowConfirm("experience", id)}
-              onRemove={(id) => removeRow("experience", id)}
-            />
+          {/* Education & Experience (stacked full-width for clean readability) */}
+          <EducationSection
+            rows={form.education}
+            disabled={readOnly}
+            onSave={(summary, confirmed, existingId) =>
+              upsertRow("education", summary, confirmed, existingId)
+            }
+            onToggleConfirm={(id) => toggleRowConfirm("education", id)}
+            onRemove={(id) => removeRow("education", id)}
+          />
 
-            <EducationSection
-              rows={form.education}
-              disabled={readOnly}
-              onSave={(summary, confirmed, existingId) =>
-                upsertRow("education", summary, confirmed, existingId)
-              }
-              onToggleConfirm={(id) => toggleRowConfirm("education", id)}
-              onRemove={(id) => removeRow("education", id)}
-            />
-          </div>
+          <ExperienceSection
+            rows={form.experience}
+            disabled={readOnly}
+            onSave={(summary, confirmed, existingId) =>
+              upsertRow("experience", summary, confirmed, existingId)
+            }
+            onToggleConfirm={(id) => toggleRowConfirm("experience", id)}
+            onRemove={(id) => removeRow("experience", id)}
+          />
 
-          {/* Interests */}
+          {/* Interests (summary-first) */}
           <SectionCard
             id="section-interests"
             title="Interests"
             description="Themes and engineering spaces you want to explore."
             icon={<Lightbulb aria-hidden className="size-4 text-accent" />}
+            action={
+              !readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setEditingInterests((prev) => !prev)}
+                  className="btn btn-secondary min-h-9 px-3 text-xs"
+                >
+                  <Edit3 aria-hidden className="size-3.5" />
+                  {editingInterests
+                    ? "Done"
+                    : form.confirmedInterests.length > 0
+                      ? "Edit interests"
+                      : "Add interest"}
+                </button>
+              )
+            }
           >
-            <SearchableMultiSelect
-              id="interests-input"
-              label="Confirmed interests"
-              values={form.confirmedInterests}
-              options={INTEREST_OPTIONS}
-              placeholder="Add an interest (e.g. Cloud Computing, Developer Experience)…"
-              disabled={readOnly}
-              onChange={(next) =>
-                setForm((prev) => ({ ...prev, confirmedInterests: next }))
-              }
-            />
+            {editingInterests && !readOnly ? (
+              <SearchableMultiSelect
+                id="interests-input"
+                label="Confirmed interests"
+                values={form.confirmedInterests}
+                options={INTEREST_OPTIONS}
+                placeholder="Add an interest (e.g. Cloud Computing, Developer Experience)…"
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, confirmedInterests: next }))
+                }
+              />
+            ) : form.confirmedInterests.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {form.confirmedInterests.map((interest) => (
+                  <span
+                    key={interest}
+                    className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink"
+                  >
+                    {interest}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="py-1 text-xs text-ink-3">
+                No confirmed interests yet.
+              </p>
+            )}
 
             <PendingChipTray
               categoryLabel="Interests"

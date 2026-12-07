@@ -13,8 +13,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { LocalPersistenceState } from "../src/domain/contracts";
+import { ProfileSwitcher } from "./profile-switcher";
 import { Wordmark } from "./wordmark";
-import { isSample, useActiveProfile, workspace } from "./workspace";
+import { workspace } from "./workspace";
 
 export { Wordmark };
 
@@ -42,47 +43,6 @@ function StorageStatus() {
         ? "Saved in this browser only"
         : `Local storage unavailable. ${status.message}`}
     </p>
-  );
-}
-
-function ProfileChip() {
-  const { profile, state } = useActiveProfile();
-  const display = profile
-    ? profile.displayName.replace("Synthetic candidate · ", "")
-    : state.state === "loading"
-      ? "Loading…"
-      : state.state === "error"
-        ? "Unavailable"
-        : "No profile yet";
-  const initials =
-    display
-      .split(" ")
-      .filter(Boolean)
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "CG";
-
-  return (
-    <Link
-      href="/app/profile/"
-      className="group flex items-center gap-2.5 rounded-[0.875rem] border-t border-line px-1.5 pt-3.5 pb-1 text-sm transition-colors hover:bg-sunk/60"
-    >
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-mark"
-      >
-        {initials}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-ink group-hover:text-accent">
-          {display}
-        </span>
-        <span className="block truncate text-xs text-ink-3">
-          {isSample(profile) ? "Synthetic sample" : "Browser profile"}
-        </span>
-      </span>
-    </Link>
   );
 }
 
@@ -149,16 +109,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
         <div className="mt-auto space-y-3">
-          <ProfileChip />
+          <ProfileSwitcher />
           <StorageStatus />
         </div>
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex min-h-14 items-center border-b border-line bg-paper/90 px-4 backdrop-blur-md md:hidden">
-        <Link href="/app/" aria-label="CommonGround workspace home">
+      <header className="sticky top-0 z-30 flex min-h-14 min-w-0 items-center justify-between gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:px-4 md:hidden">
+        <Link
+          href="/app/"
+          aria-label="CommonGround workspace home"
+          className="shrink-0"
+        >
           <Wordmark />
         </Link>
+        <ProfileSwitcher compact />
       </header>
 
       <main

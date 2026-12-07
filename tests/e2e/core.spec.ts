@@ -32,9 +32,14 @@ async function captureEvidence(page: Page, filename: string) {
   }
 }
 
+async function switchActiveProfile(page: Page, option: RegExp) {
+  await page.locator("button[data-profile-switcher]:visible").first().click();
+  await page.getByRole("menuitemradio", { name: option }).click();
+}
+
 async function openSampleStudio(page: Page) {
   await page.goto(`${app}/app/profile/`);
-  await page.getByRole("radio", { name: "Sample: Applied ML" }).click();
+  await switchActiveProfile(page, /Applied ML/i);
   await page.goto(`${app}/app/studio/?id=kedar-kulkarni`);
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByText("Saved revision 0.")).toBeVisible();
@@ -54,9 +59,9 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
   await expect(page).toHaveURL(/\/app\//);
   await page.goto(`${app}/app/profile/`);
   await page.locator("input[type=file]").setInputFiles(pdf(demoResume));
-  await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
-    "Asha Fixture",
-  );
+  await expect(
+    page.getByRole("heading", { name: "Asha Fixture" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Resume imported" }),
   ).toBeVisible();
@@ -72,8 +77,15 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
     .first()
     .click();
   await page
+    .getByRole("button", { name: /Add interest|Edit interests/i })
+    .click();
+  await page
     .getByRole("combobox", { name: "Confirmed interests" })
     .fill("Open-source tooling and model evaluation");
+  await page
+    .locator("#section-preferences")
+    .getByRole("button", { name: "Edit preferences" })
+    .click();
   await page
     .getByRole("combobox", { name: "Desired roles" })
     .fill("Applied ML engineer");
@@ -202,9 +214,7 @@ test("sample remains usable after malformed input and unknown founder is recover
     buffer: Buffer.from("%PDF-1.4 broken"),
   });
   await expect(page.getByText(/PDF could not be read/)).toBeVisible();
-  await page
-    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
-    .click();
+  await switchActiveProfile(page, /Platform engineering/i);
   await page.goto(`${app}/app/discover/?q=nonexistent-company`);
   await expect(
     page.getByText("No founders match these filters", { exact: true }),
@@ -407,14 +417,14 @@ test("migrates Phase 03 stores and deletes personal data only after confirmation
     page.getByText(/Regenerate and review before testing/),
   ).toBeVisible();
   await page.goto(`${app}/app/profile/`);
-  await expect(page.getByRole("textbox", { name: /Display name/ })).toHaveValue(
-    "Synthetic legacy profile",
-  );
+  await expect(
+    page.getByRole("heading", { name: "Synthetic legacy profile" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Delete personal profile" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("textbox", { name: /Display name/ })).toHaveValue(
-    "Synthetic legacy profile",
-  );
+  await expect(
+    page.getByRole("heading", { name: "Synthetic legacy profile" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Delete personal profile" }).click();
   await page
     .getByRole("button", { name: "Delete profile", exact: true })
@@ -427,11 +437,12 @@ test("migrates Phase 03 stores and deletes personal data only after confirmation
     page.getByText("No activity yet", { exact: true }),
   ).toBeVisible();
   await page.goto(`${app}/app/profile/`);
-  await expect(page.getByRole("textbox", { name: /Display name/ })).toHaveValue(
-    "",
-  );
   await expect(
-    page.getByRole("radio", { name: /Sample: .*Platform engineering/ }),
+    page.getByRole("heading", { name: "Create your profile" }),
+  ).toBeVisible();
+  await page.locator("button[data-profile-switcher]:visible").first().click();
+  await expect(
+    page.getByRole("menuitemradio", { name: /Platform engineering/i }),
   ).toBeVisible();
 });
 
@@ -473,9 +484,9 @@ test("browser imports a second layout and describes blank and protected PDFs", a
       "API contract testing | TS",
     ]),
   );
-  await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
-    "Ravi Synthetic",
-  );
+  await expect(
+    page.getByRole("heading", { name: "Ravi Synthetic" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Resume imported" }),
   ).toBeVisible();
@@ -596,7 +607,7 @@ test("studio can save a fully edited first draft without retaining invented evid
   page,
 }) => {
   await page.goto(`${app}/app/profile/`);
-  await page.getByRole("radio", { name: "Sample: Applied ML" }).click();
+  await switchActiveProfile(page, /Applied ML/i);
   await page.goto(`${app}/app/studio/?id=kedar-kulkarni`);
   await page
     .getByRole("textbox", { name: "Subject" })

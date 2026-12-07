@@ -8,7 +8,6 @@ import {
   ExternalLink,
   FolderGit2,
   GraduationCap,
-  Lock,
   Plus,
   Sparkles,
   Trash2,
@@ -16,7 +15,7 @@ import {
 } from "lucide-react";
 import type { Evidence } from "../src/domain/contracts";
 import type { ResumeGroup } from "../src/resume/suggest";
-import { Monogram } from "./ui";
+import { Monogram, OverlapMotif } from "./ui";
 import {
   formatEducationSummary,
   formatExperienceSummary,
@@ -54,9 +53,9 @@ function ProvenancePill({
   row: EvidenceRow;
   sample?: boolean;
 }) {
-  const sourceLabel = sample
-    ? "Sample preset"
-    : row.origin === "cv"
+  if (sample) return null;
+  const sourceLabel =
+    row.origin === "cv"
       ? "From CV"
       : row.origin === "public"
         ? "Sample fact"
@@ -98,6 +97,9 @@ export function ProfileOverviewCard({
   pendingCount,
   updatedAt,
   isReadOnlySample,
+  editingPreferences,
+  onEditPreferences,
+  onSwitchToPersonal,
 }: {
   name: string;
   headline: string;
@@ -109,9 +111,16 @@ export function ProfileOverviewCard({
   pendingCount: number;
   updatedAt?: string;
   isReadOnlySample: boolean;
+  editingPreferences?: boolean;
+  onEditPreferences?: () => void;
+  onSwitchToPersonal?: () => void;
 }) {
   const goalLabels: Record<string, string> = {
-    internship: "Internship outreach",
+    internship: "Internship opportunity",
+    networking: "Networking & team intro",
+    advice: "Engineering advice",
+    learning: "Learning about this space",
+    collaboration: "Open-source / collaboration",
     full_time: "Full-time outreach",
     exploratory: "Exploratory conversation",
   };
@@ -122,81 +131,135 @@ export function ProfileOverviewCard({
     .filter(Boolean)
     .join(" · ");
 
+  const hasIdentity = Boolean(
+    name.trim() || headline || roles.length > 0 || isReadOnlySample,
+  );
+
+  if (!hasIdentity) {
+    return (
+      <section
+        aria-label="Profile overview"
+        className="rounded-[1.5rem] bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <Monogram name="Your Name" size={48} />
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
+                <OverlapMotif size={15} />
+                Your profile
+              </p>
+              <h2 className="headline mt-0.5 text-xl text-ink">
+                Create your profile
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-2">
+                Import a resume PDF locally to prefill your background, or set
+                up preferences manually.
+              </p>
+            </div>
+          </div>
+          {onEditPreferences && (
+            <button
+              type="button"
+              onClick={onEditPreferences}
+              className="btn btn-secondary min-h-9 px-3 text-xs"
+            >
+              <Edit3 aria-hidden className="size-3.5" />
+              {editingPreferences ? "Close setup" : "Set up manually"}
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const displayTitle = isReadOnlySample
+    ? name.replace(/^Synthetic candidate\s*·\s*/i, "") || name
+    : name.trim() || "Personal profile";
+
   return (
     <section
       aria-label="Profile overview"
-      className="rounded-[1.375rem] bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+      className="featured-founder-card p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Monogram
-            name={
-              isReadOnlySample
-                ? name.replace(/^Synthetic candidate\s*·\s*/i, "") || "Sample"
-                : name.trim() || "Your Name"
-            }
-            size={44}
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="headline text-lg text-ink sm:text-xl">
-                {name.trim() || "Add your name"}
-              </h2>
-              <span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11px] font-medium text-ink-2">
-                {isReadOnlySample
-                  ? "Read-only sample"
-                  : (goalLabels[goal] ?? goal)}
-              </span>
-              {updatedAt && (
-                <span className="num text-[11px] text-ink-3">
-                  Saved {updatedAt.slice(0, 10)}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 truncate text-xs text-ink-2 sm:max-w-xl">
-              {headline ||
-                "Confirm skills, education, or a project to build your headline."}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-xl bg-sunk px-2.5 py-1.5 font-medium text-ink">
-            <strong className="num text-accent">{confirmedCount}</strong>{" "}
-            confirmed
+      <div className="featured-founder-rings" aria-hidden="true" />
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80">
+          <OverlapMotif size={16} tone="inverse" />
+          {isReadOnlySample ? "Read-only sample" : "Your profile"}
+        </span>
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="num rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white ring-1 ring-white/15">
+            {confirmedCount} confirmed
           </span>
           {pendingCount > 0 && (
-            <span className="rounded-xl border border-dashed border-mark/40 bg-paper px-2.5 py-1.5 font-medium text-mark">
-              <strong className="num">{pendingCount}</strong> pending review
+            <span className="num rounded-full bg-amber-300/20 px-2.5 py-0.5 font-medium text-amber-100 ring-1 ring-amber-200/30">
+              {pendingCount} pending review
+            </span>
+          )}
+          {updatedAt && !isReadOnlySample && (
+            <span className="num text-white/70">
+              Saved {updatedAt.slice(0, 10)}
             </span>
           )}
         </div>
       </div>
 
-      {(roles.length > 0 || locationSummary || isReadOnlySample) && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5 text-xs text-ink-2">
-          {roles.map((role) => (
-            <span
-              key={role}
-              className="rounded-full bg-sunk px-2.5 py-0.5 font-medium text-ink"
+      <div className="featured-founder-divider relative my-3.5" />
+
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3.5">
+          <Monogram name={displayTitle} size={50} tone="inverse" />
+          <div className="min-w-0">
+            <h2 className="font-serif text-[1.5rem] leading-[1.1] font-normal tracking-[-0.02em] text-white sm:text-[1.75rem]">
+              {displayTitle}
+            </h2>
+            {headline && (
+              <p className="mt-1 max-w-xl text-sm leading-snug text-white/85">
+                {headline}
+              </p>
+            )}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-white/80">
+              {roles.map((role) => (
+                <span
+                  key={role}
+                  className="rounded-full bg-white/14 px-2.5 py-0.5 font-medium text-white ring-1 ring-white/15"
+                >
+                  {role}
+                </span>
+              ))}
+              <span className="text-white/75">
+                {[goalLabels[goal] ?? goal, locationSummary]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative flex flex-wrap items-center gap-2">
+          {isReadOnlySample && onSwitchToPersonal ? (
+            <button
+              type="button"
+              onClick={onSwitchToPersonal}
+              className="btn btn-featured-primary min-h-9 px-3 text-xs"
             >
-              {role}
-            </span>
-          ))}
-          {locationSummary && (
-            <span className="text-ink-2">
-              {roles.length > 0 ? "· " : ""}
-              {locationSummary}
-            </span>
-          )}
-          {isReadOnlySample && (
-            <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-ink-3">
-              <Lock aria-hidden className="size-3" />
-              Read-only preset
-            </span>
+              Switch to Personal profile
+            </button>
+          ) : (
+            onEditPreferences && (
+              <button
+                type="button"
+                onClick={onEditPreferences}
+                className="btn btn-featured-secondary min-h-9 px-3 text-xs"
+              >
+                <Edit3 aria-hidden className="size-3.5" />
+                {editingPreferences ? "Done editing" : "Edit preferences"}
+              </button>
+            )
           )}
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -306,7 +369,7 @@ export function ProjectSection({
     <SectionCard
       id="section-projects"
       eyebrow="Projects"
-      title="Builds & shipped work"
+      title="Projects"
       description="Highlight concrete software, research, or coursework builds. Confirmed projects anchor ranking explanations and founder emails."
       icon={<FolderGit2 aria-hidden className="size-4 text-accent" />}
       action={
@@ -315,30 +378,32 @@ export function ProjectSection({
           <button
             type="button"
             onClick={openNew}
-            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+            className="btn btn-secondary min-h-9 px-3 text-xs"
           >
-            <Plus aria-hidden className="size-4" />
+            <Plus aria-hidden className="size-3.5" />
             Add project
           </button>
         )
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
-          No projects added yet.
-        </p>
+        <p className="py-1.5 text-xs text-ink-3">No projects added yet.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line">
           {rows.map((row) => {
             const parsed = parseProjectSummary(row.summary);
             const title = parsed.name || "Project";
             const descText = parsed.description || row.summary;
-            const isLongDesc = descText.length > 140;
+            const hasExtra = Boolean(parsed.contribution || parsed.outcome);
+            const isLongDesc =
+              descText.length > 120 ||
+              (row.quality === "confirmed" && hasExtra);
             const isExpanded = Boolean(expandedIds[row.id]);
             const shownDesc =
-              isLongDesc && !isExpanded
-                ? `${descText.slice(0, 138).trimEnd()}…`
+              descText.length > 120 && !isExpanded
+                ? `${descText.slice(0, 118).trimEnd()}…`
                 : descText;
+            const showExtraDetails = row.quality === "pending" || isExpanded;
             const stackItems = parsed.technologies
               .split(",")
               .map((s) => s.trim())
@@ -346,7 +411,7 @@ export function ProjectSection({
 
             if (editingId === row.id) {
               return (
-                <li key={row.id}>
+                <li key={row.id} className="py-3">
                   <ProjectEditorForm
                     title={`Edit ${title}`}
                     draft={draft}
@@ -362,87 +427,90 @@ export function ProjectSection({
             }
 
             return (
-              <li
-                key={row.id}
-                className="rounded-xl border border-line bg-paper/60 p-4 transition-colors hover:border-line-strong/60"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-ink">{title}</h3>
-                      <ProvenancePill row={row} sample={disabled} />
-                    </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
-                      {shownDesc}
-                      {isLongDesc && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedIds((prev) => ({
-                              ...prev,
-                              [row.id]: !prev[row.id],
-                            }))
-                          }
-                          aria-expanded={isExpanded}
-                          className="ml-1.5 inline text-xs font-medium text-accent underline underline-offset-2"
-                        >
-                          {isExpanded ? "Show less" : "Show more"}
-                        </button>
-                      )}
-                    </p>
-                    {parsed.contribution && (
-                      <p className="mt-1.5 text-xs text-ink-2">
-                        <span className="font-semibold text-ink-3">
-                          Contribution:{" "}
-                        </span>
-                        {parsed.contribution}
-                      </p>
-                    )}
-                    {parsed.outcome && (
-                      <p className="mt-1 text-xs text-ink-2">
-                        <span className="font-semibold text-ink-3">
-                          Outcome:{" "}
-                        </span>
-                        {parsed.outcome}
-                      </p>
-                    )}
-                    {stackItems.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {stackItems.map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-2"
-                          >
-                            {tech}
-                          </span>
-                        ))}
+              <li key={row.id} className="py-3.5 first:pt-1 last:pb-1">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <Monogram name={title} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-ink">{title}</h3>
+                        <ProvenancePill row={row} sample={disabled} />
                       </div>
-                    )}
-                    {parsed.link && (
-                      <a
-                        href={
-                          /^https?:\/\//i.test(parsed.link)
-                            ? parsed.link
-                            : `https://${parsed.link}`
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent underline underline-offset-2"
-                      >
-                        {parsed.link}
-                        <ExternalLink aria-hidden className="size-3" />
-                      </a>
-                    )}
+                      <p className="mt-1 text-sm leading-relaxed text-ink-2">
+                        {shownDesc}
+                        {isLongDesc && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedIds((prev) => ({
+                                ...prev,
+                                [row.id]: !prev[row.id],
+                              }))
+                            }
+                            aria-expanded={isExpanded}
+                            className="ml-1.5 inline text-xs font-medium text-accent underline underline-offset-2"
+                          >
+                            {isExpanded ? "Show less" : "Show more"}
+                          </button>
+                        )}
+                      </p>
+                      {showExtraDetails && parsed.contribution && (
+                        <p className="mt-1.5 text-xs text-ink-2">
+                          <span className="font-semibold text-ink-3">
+                            Contribution:{" "}
+                          </span>
+                          {parsed.contribution}
+                        </p>
+                      )}
+                      {showExtraDetails && parsed.outcome && (
+                        <p className="mt-1 text-xs text-ink-2">
+                          <span className="font-semibold text-ink-3">
+                            Outcome:{" "}
+                          </span>
+                          {parsed.outcome}
+                        </p>
+                      )}
+                      {stackItems.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {stackItems.map((tech) => (
+                            <span
+                              key={tech}
+                              className="rounded-md border border-line bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-2"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {parsed.link && (
+                        <a
+                          href={
+                            /^https?:\/\//i.test(parsed.link)
+                              ? parsed.link
+                              : `https://${parsed.link}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex max-w-full items-center gap-1 break-all text-xs font-medium text-accent underline underline-offset-2"
+                        >
+                          {parsed.link}
+                          <ExternalLink
+                            aria-hidden
+                            className="size-3 shrink-0"
+                          />
+                        </a>
+                      )}
+                    </div>
                   </div>
 
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
                         aria-label={
                           row.quality === "confirmed"
-                            ? `Mark ${title} as pending review`
+                            ? `Set pending review for ${title}`
                             : `Confirm ${title}`
                         }
                         className={`btn min-h-9 px-2.5 text-xs ${
@@ -722,7 +790,7 @@ export function ExperienceSection({
     <SectionCard
       id="section-experience"
       eyebrow="Experience"
-      title="Internships & work history"
+      title="Experience"
       description="Optional for students — internships, part-time engineering roles, research assistantships, or team leads."
       icon={<Briefcase aria-hidden className="size-4 text-accent" />}
       action={
@@ -731,23 +799,23 @@ export function ExperienceSection({
           <button
             type="button"
             onClick={openNew}
-            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+            className="btn btn-secondary min-h-9 px-3 text-xs"
           >
-            <Plus aria-hidden className="size-4" />
+            <Plus aria-hidden className="size-3.5" />
             Add experience
           </button>
         )
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
+        <p className="py-1.5 text-xs text-ink-3">
           <strong className="font-medium text-ink-2">
             No work experience listed
           </strong>{" "}
           — internships are optional.
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line">
           {rows.map((row) => {
             const parsed = parseExperienceSummary(row.summary);
             const heading = parsed.role
@@ -761,7 +829,7 @@ export function ExperienceSection({
 
             if (editingId === row.id) {
               return (
-                <li key={row.id}>
+                <li key={row.id} className="py-3">
                   <ExperienceEditorForm
                     title={`Edit ${heading}`}
                     draft={draft}
@@ -777,12 +845,9 @@ export function ExperienceSection({
             }
 
             return (
-              <li
-                key={row.id}
-                className="rounded-xl border border-line bg-paper/60 p-4"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="min-w-0">
+              <li key={row.id} className="py-3 first:pt-1 last:pb-1">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-ink">{heading}</h3>
                       {dateLabel && (
@@ -793,19 +858,19 @@ export function ExperienceSection({
                       <ProvenancePill row={row} sample={disabled} />
                     </div>
                     {parsed.description && (
-                      <p className="mt-1.5 text-sm text-ink-2">
+                      <p className="mt-1 text-sm text-ink-2">
                         {parsed.description}
                       </p>
                     )}
                   </div>
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
                         aria-label={
                           row.quality === "confirmed"
-                            ? `Mark ${heading} as pending review`
+                            ? `Set pending review for ${heading}`
                             : `Confirm ${heading}`
                         }
                         className={`btn min-h-9 px-2.5 text-xs ${
@@ -1091,7 +1156,7 @@ export function EducationSection({
     <SectionCard
       id="section-education"
       eyebrow="Education"
-      title="Academic background"
+      title="Education"
       description="Matched against founder alumni links only when verified. Keep institution names clean and accurate."
       icon={<GraduationCap aria-hidden className="size-4 text-accent" />}
       action={
@@ -1100,20 +1165,18 @@ export function EducationSection({
           <button
             type="button"
             onClick={openNew}
-            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+            className="btn btn-secondary min-h-9 px-3 text-xs"
           >
-            <Plus aria-hidden className="size-4" />
+            <Plus aria-hidden className="size-3.5" />
             Add education
           </button>
         )
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
-          No education added yet.
-        </p>
+        <p className="py-1.5 text-xs text-ink-3">No education added yet.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line">
           {rows.map((row) => {
             const parsed = parseEducationSummary(row.summary);
             const prog =
@@ -1127,7 +1190,7 @@ export function EducationSection({
 
             if (editingId === row.id) {
               return (
-                <li key={row.id}>
+                <li key={row.id} className="py-3">
                   <EducationEditorForm
                     title={`Edit ${parsed.institution || "education"}`}
                     draft={draft}
@@ -1143,18 +1206,15 @@ export function EducationSection({
             }
 
             return (
-              <li
-                key={row.id}
-                className="rounded-xl border border-line bg-paper/60 p-4"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="min-w-0">
+              <li key={row.id} className="py-3 first:pt-1 last:pb-1">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-ink">
                         {parsed.institution || row.summary}
                       </h3>
                       {parsed.current && (
-                        <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-2 border border-line">
+                        <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-2">
                           Currently studying
                         </span>
                       )}
@@ -1168,13 +1228,13 @@ export function EducationSection({
                     </p>
                   </div>
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
                         aria-label={
                           row.quality === "confirmed"
-                            ? `Mark ${parsed.institution || "education"} as pending review`
+                            ? `Set pending review for ${parsed.institution || "education"}`
                             : `Confirm ${parsed.institution || "education"}`
                         }
                         className={`btn min-h-9 px-2.5 text-xs ${
