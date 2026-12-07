@@ -409,4 +409,89 @@ describe("Intelligent Resume Extraction — Section 18 Synthetic Benchmark Fixtu
     expect(edu.startYear).toBe("2025");
     expect(edu.endYear).toBe("2029");
   });
+
+  test("Final Project Extraction Regression: Project Name - Description | Tech stack, multiline stack continuation, adjacent headings, Preview APK links, wrapped Supabase/AI skills, and Education specialization", () => {
+    const resumeProjects = [
+      "Abbas Ahamed",
+      "Chennai | abbas@example.test",
+      "",
+      "TECHNICAL SKILLS",
+      "Languages: TypeScript, JavaScript, Python, Kotlin, SQL",
+      "Backend & Data: Node.js, Express.js, Prisma, Supabase (Auth,",
+      "Row-Level Security)",
+      "AI Development Tools (Claude Code, OpenAI Codex, Google Antigravity, Cursor)",
+      "",
+      "RELEVANT PROJECTS",
+      "CampusOne - Student Academic & Attendance Platform | React 19, TypeScript, Next.js,",
+      "SQLite/PostgreSQL",
+      "GitHub: github.com/abbasahamed/CampusOne",
+      "Live Demo: campusone-pi-flax.vercel.app",
+      "• Built marks, timetable, fees and attendance planner with 256 combinations.",
+      "Sprint - Offline-first Task Tracker | Kotlin, Jetpack Compose, Room",
+      "GitHub: github.com/abbasahamed/Sprint",
+      "Preview APK: https://expo.dev/artifacts/sprint-preview.apk",
+      "• Implemented local persistence and background sync with WorkManager.",
+      "Cineva - Movie Discovery & Watchlist App | React Native, TypeScript",
+      "Preview APK: https://expo.dev/artifacts/cineva-preview.apk",
+      "• Built offline watchlist caching and instant search filtering.",
+      "",
+      "EDUCATION",
+      "SRM Institute of Science and Technology",
+      "B.Tech in Computer Science and Engineering",
+      "2025 - 2029",
+      "Specialization: Artificial Intelligence and Machine Learning",
+    ].join("\n");
+
+    const doc = parseResumeDocument([resumeProjects]);
+    expect(doc.displayName?.summary).toBe("Abbas Ahamed");
+
+    const skills = doc.facts
+      .filter((f) => f.group === "skills")
+      .map((f) => f.summary);
+    expect(skills).toContain("Supabase");
+    expect(skills).toContain("Row-Level Security");
+    expect(skills).toContain("Claude Code");
+    expect(skills).toContain("OpenAI Codex");
+    expect(skills).toContain("Google Antigravity");
+    expect(skills).toContain("Cursor");
+
+    const projects = doc.facts
+      .filter((f) => f.group === "projects")
+      .map((f) => parseProjectSummary(f.summary));
+
+    expect(projects).toHaveLength(3);
+
+    expect(projects[0].name).toBe("CampusOne");
+    expect(projects[0].description).toContain("marks, timetable, fees");
+    expect(projects[0].technologies).toContain("React");
+    expect(projects[0].technologies).toContain("SQLite");
+    expect(projects[0].technologies).toContain("PostgreSQL");
+    expect(projects[0].link).toBe("https://github.com/abbasahamed/CampusOne");
+
+    expect(projects[1].name).toBe("Sprint");
+    expect(projects[1].technologies).toBe("Kotlin, Jetpack Compose, Room");
+    expect(projects[1].description).toContain("local persistence");
+    expect(projects[1].description).not.toContain("Preview APK");
+    expect(projects[1].link).toBe("https://github.com/abbasahamed/Sprint");
+
+    expect(projects[2].name).toBe("Cineva");
+    expect(projects[2].technologies).toBe("React Native, TypeScript");
+    expect(projects[2].description).toContain("offline watchlist caching");
+    expect(projects[2].description).not.toContain("Preview APK");
+    expect(projects[2].link).toBe(
+      "https://expo.dev/artifacts/cineva-preview.apk",
+    );
+
+    expect(doc.counts.education).toBe(1);
+    const edu = parseEducationSummary(
+      doc.facts.find((f) => f.group === "education")!.summary,
+    );
+    expect(edu.institution).toBe("SRM Institute of Science and Technology");
+    expect(edu.degree).toBe("B.Tech");
+    expect(edu.field).toBe(
+      "Computer Science and Engineering (Artificial Intelligence and Machine Learning)",
+    );
+    expect(edu.startYear).toBe("2025");
+    expect(edu.endYear).toBe("2029");
+  });
 });

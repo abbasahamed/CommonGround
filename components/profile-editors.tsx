@@ -260,6 +260,7 @@ export function ProjectSection({
   });
   const [confirmOnSave, setConfirmOnSave] = useState(true);
   const [error, setError] = useState("");
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   function openNew() {
     setDraft({
@@ -331,6 +332,13 @@ export function ProjectSection({
           {rows.map((row) => {
             const parsed = parseProjectSummary(row.summary);
             const title = parsed.name || "Project";
+            const descText = parsed.description || row.summary;
+            const isLongDesc = descText.length > 140;
+            const isExpanded = Boolean(expandedIds[row.id]);
+            const shownDesc =
+              isLongDesc && !isExpanded
+                ? `${descText.slice(0, 138).trimEnd()}…`
+                : descText;
             const stackItems = parsed.technologies
               .split(",")
               .map((s) => s.trim())
@@ -358,14 +366,29 @@ export function ProjectSection({
                 key={row.id}
                 className="rounded-xl border border-line bg-paper/60 p-4 transition-colors hover:border-line-strong/60"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-ink">{title}</h3>
                       <ProvenancePill row={row} sample={disabled} />
                     </div>
                     <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
-                      {parsed.description || row.summary}
+                      {shownDesc}
+                      {isLongDesc && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedIds((prev) => ({
+                              ...prev,
+                              [row.id]: !prev[row.id],
+                            }))
+                          }
+                          aria-expanded={isExpanded}
+                          className="ml-1.5 inline text-xs font-medium text-accent underline underline-offset-2"
+                        >
+                          {isExpanded ? "Show less" : "Show more"}
+                        </button>
+                      )}
                     </p>
                     {parsed.contribution && (
                       <p className="mt-1.5 text-xs text-ink-2">
@@ -413,7 +436,7 @@ export function ProjectSection({
                   </div>
 
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
@@ -429,7 +452,9 @@ export function ProjectSection({
                         }`}
                       >
                         <Check aria-hidden className="size-3.5" />
-                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                        {row.quality === "confirmed"
+                          ? "Set pending"
+                          : "Confirm"}
                       </button>
                       <button
                         type="button"
@@ -756,8 +781,8 @@ export function ExperienceSection({
                 key={row.id}
                 className="rounded-xl border border-line bg-paper/60 p-4"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-ink">{heading}</h3>
                       {dateLabel && (
@@ -774,7 +799,7 @@ export function ExperienceSection({
                     )}
                   </div>
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
@@ -790,7 +815,9 @@ export function ExperienceSection({
                         }`}
                       >
                         <Check aria-hidden className="size-3.5" />
-                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                        {row.quality === "confirmed"
+                          ? "Set pending"
+                          : "Confirm"}
                       </button>
                       <button
                         type="button"
@@ -1120,8 +1147,8 @@ export function EducationSection({
                 key={row.id}
                 className="rounded-xl border border-line bg-paper/60 p-4"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-ink">
                         {parsed.institution || row.summary}
@@ -1141,7 +1168,7 @@ export function EducationSection({
                     </p>
                   </div>
                   {!disabled && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
                       <button
                         type="button"
                         onClick={() => onToggleConfirm(row.id)}
@@ -1157,7 +1184,9 @@ export function EducationSection({
                         }`}
                       >
                         <Check aria-hidden className="size-3.5" />
-                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                        {row.quality === "confirmed"
+                          ? "Set pending"
+                          : "Confirm"}
                       </button>
                       <button
                         type="button"

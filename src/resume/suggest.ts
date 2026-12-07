@@ -55,7 +55,7 @@ const sectionPatterns: Record<InternalSection, RegExp> = {
 };
 
 const skillSubLabels =
-  /^(?:programming\s+languages|languages|web\s+development|mobile\s+development|frontend(?:\s*(?:&|and)\s*ui)?|backend(?:\s*(?:&|and)\s*data)?|cloud(?:\s*(?:&|and)\s*devops)?|devops|databases?|data\s+stores?|testing(?:\s*(?:&|and)\s*quality)?|tools(?:\s*(?:&|and)\s*deployment)?|frameworks(?:\s*(?:&|and)\s*libraries)?|libraries|infrastructure|observability|cs\s+fundamentals|core\s+cs|concepts|platforms|other)\s*:\s*/i;
+  /^(?:programming\s+languages|languages|web\s+development|mobile\s+development|frontend(?:\s*(?:&|and)\s*ui)?|backend(?:\s*(?:&|and)\s*data)?|cloud(?:\s*(?:&|and)\s*devops)?|devops|databases?|data\s+stores?|testing(?:\s*(?:&|and)\s*quality)?|tools(?:\s*(?:&|and)\s*deployment)?|ai\s+(?:development\s+|coding\s+)?(?:tools|assistants|agents)|developer\s+tools|development\s+tools|frameworks(?:\s*(?:&|and)\s*libraries)?|libraries|infrastructure|observability|cs\s+fundamentals|core\s+cs|concepts|platforms|other)\s*:\s*/i;
 
 const contactRegex = /@|(?:\+?\d[\d ()-]{8,}\d)/i;
 const nameRegex =
@@ -110,6 +110,14 @@ const KNOWN_TECH_TERMS = new Set([
   "aws",
   "gcp",
   "azure",
+  "supabase",
+  "sqlite",
+  "postgresql",
+  "postgres",
+  "jetpack compose",
+  "material 3",
+  "room",
+  "tailwind css",
 ]);
 
 type IndexedLine = {
@@ -124,24 +132,31 @@ type IndexedLine = {
 };
 
 const BARE_HOST_URL =
-  /\b(?:github\.com|gitlab\.com|bitbucket\.org|linkedin\.com)\/[^\s)>\]"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:vercel\.app|netlify\.app|github\.io|pages\.dev|render\.com|fly\.dev|herokuapp\.com)(?:\/[^\s)>\]"']*)?/gi;
+  /\b(?:github\.com|gitlab\.com|bitbucket\.org|linkedin\.com|drive\.google\.com|expo\.dev)\/[^\s)>\]"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:vercel\.app|netlify\.app|github\.io|pages\.dev|render\.com|fly\.dev|herokuapp\.com|web\.app|firebaseapp\.com)(?:\/[^\s)>\]"']*)?/gi;
+
+const LINK_LABEL_PATTERN =
+  "(?:preview\\s+apk|apk|live(?:\\s+demo)?|available\\s+at|repo(?:sitory)?|demo|url|github|source|website|link)";
 
 function stripUrls(value: string): string {
   return value
     .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "$1")
     .replace(
-      /\(\s*(?:(?:live(?:\s+demo)?|available|repo(?:sitory)?|demo|source|code|link|url|site|website|hosted|deployed|see)\s*(?::|\bat\b|\bon\b)?\s*)*(?:https?:\/\/|www\.)[^)\s]*\s*\)/gi,
+      /\(\s*(?:(?:preview\s+apk|apk|live(?:\s+demo)?|available|repo(?:sitory)?|demo|source|code|link|url|site|website|hosted|deployed|see)\s*(?::|\bat\b|\bon\b)?\s*)*(?:https?:\/\/|www\.)[^)\s]*\s*\)/gi,
       "",
     )
     .replace(/https?:\/\/[^\s)>]+/gi, "")
     .replace(/\bwww\.[^\s)>]+/gi, "")
     .replace(BARE_HOST_URL, "")
     .replace(
-      /^(?:live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url|github|source|website|link)\s*:\s*$/gi,
+      new RegExp(
+        `(?:^|\\s*[|•·]\\s*)${LINK_LABEL_PATTERN}\\s*:\\s*(?=$|\\s*[|•·])`,
+        "gi",
+      ),
       "",
     )
+    .replace(new RegExp(`^${LINK_LABEL_PATTERN}\\s*:\\s*$`, "gi"), "")
     .replace(
-      /(?:[—–|,-]\s*|\b)(?:live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url|github|source)\s*(?::|\bat\b)?\s*$/gi,
+      /(?:[—–|,-]\s*|\b)(?:preview\s+apk|apk|live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url|github|source)\s*(?::|\bat\b)?\s*$/gi,
       "",
     )
     .replace(/\(\s*\)/g, "")
@@ -152,7 +167,7 @@ function stripUrls(value: string): string {
 }
 
 function extractFirstUrl(value: string): string | undefined {
-  const full = value.match(/https:\/\/[^\s)>\]"']+/i);
+  const full = value.match(/https?:\/\/[^\s)>\]"']+/i);
   if (full) return full[0].replace(/[.,;]+$/, "");
   const bare = value.match(BARE_HOST_URL);
   if (bare && bare[0]) {
@@ -231,6 +246,9 @@ function detectSection(
 }
 
 function looksLikeAddressOrContact(cleaned: string): boolean {
+  if (/^\s*(?:19|20)\d{2}\s*[–-]\s*(?:19|20)\d{2}\s*$/.test(cleaned)) {
+    return false;
+  }
   if (contactRegex.test(cleaned)) return true;
   if (/\b\d{5,6}\b/.test(cleaned) && cleaned.includes(",")) return true; // street / pin code
   return false;
@@ -266,7 +284,7 @@ const PROSE_CONNECTOR_WORDS =
   /\b(?:with|including|covering|before|after|using|enforced|built|tested|deployed|implemented|released|reusable|combinations|attendance|verification|scripts)\b/i;
 
 const GENERIC_UMBRELLA_NOUNS =
-  /^(?:ai\s+coding\s+agents|coding\s+agents|agents|tools|databases|frameworks|libraries|platforms|services|languages|technologies|cloud)$/i;
+  /^(?:ai\s+(?:development\s+|coding\s+)?(?:tools|assistants|agents)|coding\s+agents|agents|tools|developer\s+tools|development\s+tools|databases|frameworks|libraries|platforms|services|languages|technologies|cloud)$/i;
 
 const LOWERCASE_KNOWN_SKILLS = new Set([
   "git",
@@ -506,6 +524,96 @@ function isSkillListLine(line: string): boolean {
   return parts.every((p) => p.split(/\s+/).length <= 4 && !/[.!?]$/.test(p));
 }
 
+const SLASH_COMPOUND_KEEP = /^(?:ci\/cd|ui\/ux|tcp\/ip|a\/b|i\/o)$/i;
+
+function expandTechTokens(tokens: string[]): string[] {
+  const out: string[] = [];
+  for (const tok of tokens) {
+    if (
+      tok.includes("/") &&
+      !SLASH_COMPOUND_KEEP.test(tok) &&
+      !tok.includes(" ")
+    ) {
+      const subs = tok
+        .split("/")
+        .map((s) => s.trim())
+        .filter((s) => s && isValidSkillCandidate(s));
+      if (subs.length >= 2) {
+        out.push(...subs.map(formatSkillLabel));
+        continue;
+      }
+    }
+    out.push(tok);
+  }
+  return out;
+}
+
+function isProjectHeadingLine(line: string): boolean {
+  if (!line || ACTION_VERB_LEAD.test(line) || /[.!?]$/.test(line)) return false;
+  if (
+    /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo(?:sitory)?|outcome|impact|result|contribution|role)\s*:/i.test(
+      line,
+    )
+  ) {
+    return false;
+  }
+  if (/^[^|—–-]{2,60}\s+[—–-]\s+[^|]{3,140}(?:\s+\|\s+.*)?$/.test(line)) {
+    return true;
+  }
+  const pipeIdx = line.indexOf("|");
+  if (pipeIdx > 0) {
+    const left = line.slice(0, pipeIdx).trim();
+    const right = line.slice(pipeIdx + 1).trim();
+    if (
+      left.length >= 2 &&
+      left.length <= 60 &&
+      left.split(/\s+/).length <= 7 &&
+      right.length > 0 &&
+      !isSkillListLine(left)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isProjectTechContinuation(
+  line: string,
+  prevItem?: IndexedLine,
+): boolean {
+  if (!line || ACTION_VERB_LEAD.test(line) || /[.!?]$/.test(line)) return false;
+  if (isProjectHeadingLine(line)) return false;
+  if (
+    /^(?:github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo(?:sitory)?|outcome|impact|result|contribution|role)\s*:/i.test(
+      line,
+    )
+  ) {
+    return false;
+  }
+  if (isSkillListLine(line)) return true;
+
+  const parts = line
+    .split(/[,/|]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length === 0 || parts.length > 6) return false;
+  if (!parts.every((p) => p.split(/\s+/).length <= 4 && !/[.!?]$/.test(p))) {
+    return false;
+  }
+
+  const prevEndedOpen =
+    Boolean(prevItem?.cleaned) &&
+    (/[,/]$/.test(prevItem!.cleaned) || prevItem!.cleaned.includes("|"));
+  const hasKnownTech = parts.some(
+    (p) =>
+      KNOWN_TECH_TERMS.has(p.toLowerCase()) ||
+      LOWERCASE_KNOWN_SKILLS.has(p.toLowerCase()),
+  );
+  return (
+    hasKnownTech && (prevEndedOpen || line.includes("/") || parts.length >= 2)
+  );
+}
+
 function parseProjectEntries(
   items: IndexedLine[],
 ): { summary: string; locator: string; sourceLine: string }[] {
@@ -519,12 +627,15 @@ function parseProjectEntries(
       it.isBullet ||
       Boolean(
         it.url &&
-        /^(?:github|live\s+demo|demo|repo|website|link)\s*:/i.test(it.raw),
+        /^(?:github|live(?:\s+demo)?|demo|preview\s+apk|apk|repo|website|link)\s*:/i.test(
+          it.raw,
+        ),
       ) ||
+      isProjectHeadingLine(it.cleaned) ||
       (!ACTION_VERB_LEAD.test(it.cleaned) &&
         /\s+[—–-]\s+/.test(it.cleaned) &&
         items.some((other) => ACTION_VERB_LEAD.test(other.cleaned))) ||
-      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s+demo|link|repo|outcome|impact|result)\s*:/i.test(
+      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo|outcome|impact|result)\s*:/i.test(
         it.cleaned,
       ) ||
       isSkillListLine(it.cleaned),
@@ -559,14 +670,19 @@ function parseProjectEntries(
         flush();
         continue;
       }
+      const nextIsHeading = isProjectHeadingLine(nextNonBlank.cleaned);
       const nextIsProjectMetaOrBody =
-        nextNonBlank.isBullet ||
-        Boolean(nextNonBlank.url && !nextNonBlank.cleaned) ||
-        ACTION_VERB_LEAD.test(nextNonBlank.cleaned) ||
-        /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s*demo|demo|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
-          nextNonBlank.cleaned,
-        ) ||
-        isSkillListLine(nextNonBlank.cleaned);
+        !nextIsHeading &&
+        (nextNonBlank.isBullet ||
+          Boolean(nextNonBlank.url && !nextNonBlank.cleaned) ||
+          ACTION_VERB_LEAD.test(nextNonBlank.cleaned) ||
+          /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
+            nextNonBlank.cleaned,
+          ) ||
+          isProjectTechContinuation(
+            nextNonBlank.cleaned,
+            current[current.length - 1],
+          ));
 
       const currentHasBodyOrLinks = current.some(
         (c) =>
@@ -576,23 +692,32 @@ function parseProjectEntries(
           isSkillListLine(c.cleaned),
       );
 
-      if (!nextIsProjectMetaOrBody && currentHasBodyOrLinks) {
+      if (
+        (nextIsHeading || !nextIsProjectMetaOrBody) &&
+        currentHasBodyOrLinks
+      ) {
         flush();
       }
       continue;
     }
 
-    const isExplicitMeta =
-      item.isBullet ||
-      Boolean(item.url && !item.cleaned) ||
-      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s*demo|demo|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
-        item.cleaned,
-      ) ||
-      isSkillListLine(item.cleaned);
-
     const lastItem = current[current.length - 1];
+    const isHeading = isProjectHeadingLine(item.cleaned);
+    const isTechCont =
+      !isHeading && isProjectTechContinuation(item.cleaned, lastItem);
+
+    const isExplicitMeta =
+      !isHeading &&
+      (item.isBullet ||
+        Boolean(item.url && !item.cleaned) ||
+        /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
+          item.cleaned,
+        ) ||
+        isTechCont);
+
     const hasTitleDash = /\s+[-—–]\s+|[—–|:]/.test(item.cleaned);
     const isContinuation =
+      !isHeading &&
       !item.isBullet &&
       !isExplicitMeta &&
       current.length > 0 &&
@@ -610,22 +735,26 @@ function parseProjectEntries(
 
     const looksLikeNewHeader =
       !isExplicitMeta &&
+      !isTechCont &&
       !isContinuation &&
       current.length > 0 &&
-      /^[A-Z0-9]/.test(item.cleaned) &&
-      !/\.$/.test(item.cleaned) &&
-      current.some(
-        (c) =>
-          c.isBullet ||
-          ACTION_VERB_LEAD.test(c.cleaned) ||
-          isSkillListLine(c.cleaned) ||
-          Boolean(c.url && !c.cleaned) ||
-          /^(?:tech|stack|github|live\s+demo|link|outcome)/i.test(c.cleaned),
-      ) &&
-      (!ACTION_VERB_LEAD.test(item.cleaned) ||
-        hasTitleDash ||
-        Boolean(item.url)) &&
-      item.cleaned.split(/\s+/).length <= 12;
+      (isHeading ||
+        (/^[A-Z0-9]/.test(item.cleaned) &&
+          !/\.$/.test(item.cleaned) &&
+          current.some(
+            (c) =>
+              c.isBullet ||
+              ACTION_VERB_LEAD.test(c.cleaned) ||
+              isSkillListLine(c.cleaned) ||
+              Boolean(c.url && !c.cleaned) ||
+              /^(?:tech|stack|github|live\s+demo|preview\s+apk|link|outcome)/i.test(
+                c.cleaned,
+              ),
+          ) &&
+          (!ACTION_VERB_LEAD.test(item.cleaned) ||
+            hasTitleDash ||
+            Boolean(item.url)) &&
+          item.cleaned.split(/\s+/).length <= 12));
 
     if (looksLikeNewHeader) {
       flush();
@@ -679,7 +808,9 @@ function parseProjectEntries(
       const pipeParts = titleClean.split(/\s*\|\s*/);
       const headerMain = pipeParts[0] ?? titleClean;
       if (pipeParts.length > 1) {
-        const rightSkills = parseSkillsChunk(pipeParts.slice(1).join(", "));
+        const rightSkills = expandTechTokens(
+          parseSkillsChunk(pipeParts.slice(1).join(", ")),
+        );
         technologies.push(...rightSkills);
       }
 
@@ -687,6 +818,9 @@ function parseProjectEntries(
       if (dashTech && isSkillListLine(dashTech[2].trim())) {
         name = dashTech[1].trim();
         technologies.push(...parseSkillsChunk(dashTech[2].trim()));
+      } else if (dashTech && pipeParts.length > 1) {
+        name = dashTech[1].trim();
+        subtitle = dashTech[2].trim();
       } else {
         name = headerMain.trim();
         if (dashTech) subtitle = dashTech[2].trim();
@@ -720,13 +854,13 @@ function parseProjectEntries(
         continue;
       }
 
-      if (!line.isBullet && isSkillListLine(line.cleaned)) {
-        technologies.push(...parseSkillsChunk(line.cleaned));
+      if (!line.isBullet && isProjectTechContinuation(line.cleaned)) {
+        technologies.push(...expandTechTokens(parseSkillsChunk(line.cleaned)));
         continue;
       }
 
       if (
-        /^(?:github|live|demo|link|repo(?:sitory)?|url|website)$/i.test(
+        /^(?:github|live(?:\s+demo)?|demo|preview\s+apk|apk|link|repo(?:sitory)?|url|website|source)(?:\s*:)?$/i.test(
           line.cleaned,
         )
       ) {
@@ -741,9 +875,11 @@ function parseProjectEntries(
       ", ",
     );
     const description =
-      bullets[0] ??
-      subtitle ??
-      (name && ACTION_VERB_LEAD.test(name) ? name : "");
+      subtitle && bullets[0]
+        ? `${subtitle} — ${bullets[0]}`
+        : (bullets[0] ??
+          subtitle ??
+          (name && ACTION_VERB_LEAD.test(name) ? name : ""));
     const extraBullets = bullets.slice(1).join("; ");
     const finalContribution = contribution || extraBullets;
 
@@ -790,7 +926,8 @@ function parseEducationEntries(
     }
   };
 
-  for (const item of cleanItems) {
+  for (let i = 0; i < cleanItems.length; i++) {
+    const item = cleanItems[i];
     if (item.isBlank) {
       flush();
       continue;
@@ -812,8 +949,15 @@ function parseEducationEntries(
 
     current.push(item);
 
-    // If a standalone date range closed this block cleanly, allow next line to start fresh if needed
+    // If a standalone date range closed this block cleanly, allow next line to start fresh unless it's specialization/honors
+    const nextItem = cleanItems.slice(i + 1).find((c) => !c.isBlank);
+    const nextIsSpec =
+      Boolean(nextItem) &&
+      /^(?:specialization|specialisation|minor|major|focus|honors|track|concentration)\s*:/i.test(
+        nextItem!.cleaned,
+      );
     if (
+      !nextIsSpec &&
       hasInstAlready &&
       hasDegreeAlready &&
       (DATE_RANGE_REGEX.test(item.cleaned) ||
@@ -890,7 +1034,7 @@ function parseEducationEntries(
       if (!text) continue;
 
       const specMatch = text.match(
-        /^(?:specialization|minor|major|focus|honors|track|concentration)\s*:\s*(.+)$/i,
+        /^(?:specialization|specialisation|minor|major|focus|honors|track|concentration)\s*:\s*(.+)$/i,
       );
       if (specMatch) {
         specialization = specMatch[1].trim();
@@ -1391,10 +1535,26 @@ export function parseResumeDocument(
     });
   }
 
-  // Skills
+  // Skills (join PDF line-wrapped parenthetical lists before tokenizing)
+  const mergedSkillLines: IndexedLine[] = [];
   for (const skLine of sections.skills) {
-    if (!skLine.cleaned) continue;
-    for (const sk of parseSkillsChunk(skLine.cleaned)) {
+    if (skLine.isBlank || !skLine.cleaned) continue;
+    const prev = mergedSkillLines[mergedSkillLines.length - 1];
+    if (prev && !hasBalancedParens(prev.cleaned)) {
+      const sep =
+        prev.cleaned.endsWith("(") ||
+        prev.cleaned.endsWith(",") ||
+        skLine.cleaned.startsWith(")")
+          ? " "
+          : ", ";
+      prev.cleaned = `${prev.cleaned}${sep}${skLine.cleaned}`.trim();
+      prev.raw = `${prev.raw} ${skLine.raw}`.slice(0, 300);
+    } else {
+      mergedSkillLines.push({ ...skLine });
+    }
+  }
+  for (const skLine of mergedSkillLines) {
+    for (const sk of expandTechTokens(parseSkillsChunk(skLine.cleaned))) {
       candidateFacts.push({
         page: skLine.page,
         line: skLine.line,
