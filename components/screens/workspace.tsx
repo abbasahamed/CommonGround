@@ -15,6 +15,7 @@ import type {
   OutreachEvent,
   Recommendation,
 } from "../../src/domain/contracts";
+import { useShortlist } from "../bookmarks";
 import {
   DirectoryReason,
   DirectoryScore,
@@ -68,6 +69,7 @@ const serverGreetingPrefix = () => "Welcome back";
 
 export function WorkspaceScreen() {
   const { profile, state: profileState, select } = useActiveProfile();
+  const { count: shortlistCount } = useShortlist();
   const timeGreeting = useSyncExternalStore(
     subscribeEmpty,
     clientGreetingPrefix,
@@ -463,7 +465,7 @@ export function WorkspaceScreen() {
               </Link>
 
               <Link
-                href="/app/tracker/?show=drafts"
+                href="/app/introductions/"
                 className="workspace-row-link block p-4 hover:bg-paper/60"
               >
                 <span className="text-xs font-medium text-ink-3">Drafts</span>
@@ -476,17 +478,21 @@ export function WorkspaceScreen() {
                 </span>
               </Link>
 
-              <div className="p-4">
+              <Link
+                href="/app/shortlist/"
+                className="workspace-row-link block p-4 hover:bg-paper/60"
+              >
                 <span className="text-xs font-medium text-ink-3">
-                  Cataloged
+                  Shortlist
                 </span>
                 <p className="num mt-1.5 text-[1.75rem] leading-none font-light tracking-[-0.04em] text-ink">
-                  {catalog.founders.length}
+                  {shortlistCount}
                 </p>
                 <span className="mt-1.5 block text-[11px] text-ink-3">
-                  Verified Indian founders
+                  {shortlistCount} saved{" "}
+                  {shortlistCount === 1 ? "founder" : "founders"}
                 </span>
-              </div>
+              </Link>
 
               <Link
                 href="/app/tracker/"
@@ -532,10 +538,10 @@ export function WorkspaceScreen() {
                 Saved drafts
               </h2>
               <Link
-                href="/app/tracker/?show=drafts"
+                href="/app/introductions/"
                 className="inline-flex min-h-9 items-center text-[13px] font-semibold text-accent hover:underline"
               >
-                All in tracker
+                All introductions
               </Link>
             </div>
             {events.state === "loading" ? (

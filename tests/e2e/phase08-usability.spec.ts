@@ -166,13 +166,15 @@ test("studio preserves filter context back to founder and discovery, and enforce
   await expect(page.getByRole("searchbox")).toHaveValue("Facets");
 });
 
-test("all seven routes render with zero horizontal overflow across desktop and mobile viewports", async ({
+test("all nine routes render with zero horizontal overflow across desktop and mobile viewports", async ({
   page,
 }) => {
   const routes = [
     "/",
     "/app/",
     "/app/discover/",
+    "/app/shortlist/",
+    "/app/introductions/",
     "/app/founder/?id=awais-ahmed",
     "/app/studio/?id=awais-ahmed",
     "/app/profile/",
@@ -182,6 +184,7 @@ test("all seven routes render with zero horizontal overflow across desktop and m
     { width: 1440, height: 900 },
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
+    { width: 320, height: 700 },
   ];
 
   await page.goto(`${app}/app/profile/`);

@@ -575,19 +575,22 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     );
   });
 
-  test("sidebar and mobile profile switcher avoids duplicate nav, supports Escape, protects unsaved edits, and isolates samples", async ({
+  test("sidebar and mobile identity links open Candidate Profile while in-page switcher supports Escape, protects unsaved edits, and isolates samples", async ({
     page,
   }) => {
     await page.goto(`${app}/app/`);
 
-    // 1. Sidebar Profile opens /app/profile/
-    await page
+    // 1. Primary nav has exactly five destinations (no Profile tab) and bottom identity opens /app/profile/
+    const navLinks = page
       .getByRole("navigation", { name: "Workspace" })
-      .getByRole("link", { name: "Profile" })
-      .click();
+      .first()
+      .getByRole("link");
+    await expect(navLinks).toHaveCount(5);
+
+    await page.locator("a[data-profile-identity-link]:visible").first().click();
     await expect(page).toHaveURL(/\/app\/profile\//);
 
-    // 2. Bottom candidate identity opens switcher menu instead of navigating away
+    // 2. Profile switcher lives inside Candidate profile and opens dropdown cleanly
     const switcher = page
       .locator("button[data-profile-switcher]:visible")
       .first();
@@ -603,13 +606,15 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     ).toHaveCount(0);
     await expect(switcher).toBeFocused();
 
-    // 4. Switch to Platform engineering sample via switcher stays on current screen (/app/discover/)
-    await page.goto(`${app}/app/discover/`);
+    // 4. Switching to Platform engineering sample updates active identity & ranks Discover
     await switcher.click();
     await page
       .getByRole("menuitemradio", { name: /Platform engineering/i })
       .click();
-    await expect(page).toHaveURL(/\/app\/discover\//);
+    await expect(
+      page.getByRole("heading", { name: /Aarav Kulkarni/i }),
+    ).toBeVisible();
+    await page.goto(`${app}/app/discover/`);
     await expect(
       page.getByRole("region", { name: "Ranked for you" }),
     ).toBeVisible();
@@ -619,6 +624,9 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await page
       .getByRole("button", { name: "Switch to Personal profile" })
       .click();
+    await expect(
+      page.getByRole("heading", { name: "Create your profile" }),
+    ).toBeVisible();
     await page
       .locator("#section-preferences")
       .getByRole("button", { name: "Edit preferences" })
@@ -636,14 +644,16 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       page.getByRole("textbox", { name: "Display name" }),
     ).toHaveValue("Dirty Name");
 
-    // 6. Mobile switcher works inside mobile top header
+    // 6. Mobile header identity link navigates to profile & switcher works on mobile
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${app}/app/`);
+    await page.locator("a[data-profile-identity-link]:visible").first().click();
+    await expect(page).toHaveURL(/\/app\/profile\//);
     const mobileSwitcher = page
       .locator("button[data-profile-switcher]:visible")
       .first();
     await mobileSwitcher.click();
     await page.getByRole("menuitemradio", { name: /Applied ML/i }).click();
-    await page.getByRole("button", { name: /Discard & switch/i }).click();
     await expect(
       page.getByRole("heading", { name: /Applied ML/i }),
     ).toBeVisible();

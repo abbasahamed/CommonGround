@@ -10,7 +10,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Outreach tracker"
-        lede="Review saved drafts and self-tests. Record founder outcomes separately."
+        lede="Track self-tests, mail handoffs, confirmed receipt, and founder outcomes separately."
       />
       <Suspense fallback={<Loading label="Reading history" />}>
         <TrackerScreen />

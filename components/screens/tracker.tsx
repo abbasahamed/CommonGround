@@ -50,9 +50,9 @@ const kindCopy: Record<
 type Filter = "all" | "drafts" | "tests" | "outcomes";
 const filters: [Filter, string][] = [
   ["all", "All"],
-  ["drafts", "Drafts"],
   ["tests", "Self-tests"],
   ["outcomes", "Outcomes"],
+  ["drafts", "Drafts"],
 ];
 
 function selfTestStatus(founderEvents: OutreachEvent[]): string {
@@ -300,14 +300,22 @@ export function TrackerScreen() {
             aria-labelledby="founders-h"
             className="workspace-panel mt-5"
           >
-            <div className="flex items-baseline justify-between border-b border-line pb-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
               <h2 id="founders-h" className="headline text-lg">
                 By founder
               </h2>
-              <p className="num text-xs text-ink-3">
-                {shownFounders.length} of {latestByFounder.size}{" "}
-                {latestByFounder.size === 1 ? "founder" : "founders"}
-              </p>
+              <div className="flex items-baseline gap-4">
+                <Link
+                  href="/app/introductions/"
+                  className="text-xs font-semibold text-accent hover:underline"
+                >
+                  Open introductions
+                </Link>
+                <p className="num text-xs text-ink-3">
+                  {shownFounders.length} of {latestByFounder.size}{" "}
+                  {latestByFounder.size === 1 ? "founder" : "founders"}
+                </p>
+              </div>
             </div>
             {shownFounders.length ? (
               <ul className="rule-list">

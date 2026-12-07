@@ -14,6 +14,7 @@ import type {
   Evidence,
   Recommendation,
 } from "../../src/domain/contracts";
+import { BookmarkButton } from "../bookmarks";
 import {
   ErrorNotice,
   EvidenceItem,
@@ -259,8 +260,13 @@ export function FounderScreen() {
           </div>
         </div>
         <div className="flex flex-col items-start gap-2.5 lg:items-end">
-          {profileState.state === "loading" ? (
-            <>
+          <div className="flex flex-wrap items-center gap-2">
+            <BookmarkButton
+              founderId={founder.id}
+              founderName={founder.name}
+              variant="pill"
+            />
+            {profileState.state === "loading" ? (
               <button
                 type="button"
                 disabled
@@ -268,21 +274,14 @@ export function FounderScreen() {
               >
                 Checking profile…
               </button>
-              <p className="text-xs text-ink-3">
-                Checking active profile before drafting.
-              </p>
-            </>
-          ) : profile ? (
-            <>
+            ) : profile ? (
               <Link
                 href={`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`}
                 className="btn btn-primary h-12 px-5 text-[15px]"
               >
                 <PenLine aria-hidden className="size-4" /> Draft introduction
               </Link>
-            </>
-          ) : (
-            <>
+            ) : (
               <Link
                 href={`/app/profile/?next=${encodeURIComponent(`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`)}`}
                 className="btn btn-primary h-12 px-5 text-[15px]"
@@ -290,11 +289,18 @@ export function FounderScreen() {
                 <PenLine aria-hidden className="size-4" /> Set up profile to
                 draft
               </Link>
-              <p className="max-w-xs text-xs text-ink-2 lg:text-right">
-                Drafts only cite confirmed candidate facts. Select a sample or
-                save your profile first.
-              </p>
-            </>
+            )}
+          </div>
+          {profileState.state === "loading" && (
+            <p className="text-xs text-ink-3">
+              Checking active profile before drafting.
+            </p>
+          )}
+          {profileState.state !== "loading" && !profile && (
+            <p className="max-w-xs text-xs text-ink-2 lg:text-right">
+              Drafts only cite confirmed candidate facts. Select a sample or
+              save your profile first.
+            </p>
           )}
         </div>
       </header>

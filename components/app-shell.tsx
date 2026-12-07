@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  Bookmark,
+  ChevronRight,
   Compass,
   HardDrive,
   LayoutGrid,
   ListChecks,
-  UserRound,
+  Mail,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -13,16 +15,17 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { LocalPersistenceState } from "../src/domain/contracts";
-import { ProfileSwitcher } from "./profile-switcher";
+import { Monogram } from "./ui";
 import { Wordmark } from "./wordmark";
-import { workspace } from "./workspace";
+import { isSample, useActiveProfile, workspace } from "./workspace";
 
 export { Wordmark };
 
 const nav: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/app/", label: "Workspace", icon: LayoutGrid },
   { href: "/app/discover/", label: "Discover", icon: Compass },
-  { href: "/app/profile/", label: "Profile", icon: UserRound },
+  { href: "/app/shortlist/", label: "Shortlist", icon: Bookmark },
+  { href: "/app/introductions/", label: "Introductions", icon: Mail },
   { href: "/app/tracker/", label: "Tracker", icon: ListChecks },
 ];
 
@@ -46,15 +49,107 @@ function StorageStatus() {
   );
 }
 
+function CandidateIdentityLink({
+  compact = false,
+  active = false,
+}: {
+  compact?: boolean;
+  active?: boolean;
+}) {
+  const { profile, state } = useActiveProfile();
+
+  const displayName = profile
+    ? profile.displayName
+        .replace(/^Synthetic candidate\s*·\s*/i, "")
+        .replace(/\s*\(.*?\)\s*/g, "")
+        .trim()
+    : state.state === "loading"
+      ? "Loading…"
+      : state.state === "error"
+        ? "Unavailable"
+        : "Personal profile";
+
+  const subLabel = isSample(profile)
+    ? "Sample · Demo"
+    : profile
+      ? "Personal profile"
+      : "No profile yet";
+
+  if (compact) {
+    return (
+      <Link
+        href="/app/profile/"
+        aria-current={active ? "page" : undefined}
+        data-profile-identity-link="true"
+        className={`inline-flex min-h-9 max-w-[8.5rem] sm:max-w-[12.5rem] items-center gap-1.5 rounded-full border px-2 py-1 text-left text-xs shadow-xs transition-colors ${
+          active
+            ? "border-accent/40 bg-accent-soft text-accent-strong"
+            : "border-line bg-surface text-ink hover:border-line-strong"
+        }`}
+      >
+        <Monogram name={displayName} size={24} />
+        <span className="min-w-0 flex-1 truncate font-semibold text-ink">
+          {displayName}
+        </span>
+        <ChevronRight
+          aria-hidden
+          className={`size-3.5 shrink-0 ${active ? "text-accent" : "text-ink-3"}`}
+        />
+        <span className="sr-only">Open candidate profile</span>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      href="/app/profile/"
+      aria-current={active ? "page" : undefined}
+      data-profile-identity-link="true"
+      className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-sm transition-all ${
+        active
+          ? "bg-surface text-ink shadow-[0_1px_2px_oklch(0_0_0/0.06),0_0_0_1px_var(--accent)]"
+          : "border-t border-line hover:bg-sunk/70"
+      }`}
+    >
+      <Monogram name={displayName} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-ink">
+          {displayName}
+        </span>
+        <span className="block truncate text-xs text-ink-3">{subLabel}</span>
+      </span>
+      <ChevronRight
+        aria-hidden
+        className={`size-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+          active ? "text-accent" : "text-ink-3 group-hover:text-ink"
+        }`}
+      />
+      <span className="sr-only">Open candidate profile</span>
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const directory = path.startsWith("/app/discover");
-  const active = (href: string) =>
-    href === "/app/"
-      ? path === href || path === "/app"
-      : path.startsWith(href) ||
-        (href === "/app/discover/" &&
-          (path.startsWith("/app/founder") || path.startsWith("/app/studio")));
+  const isProfileRoute = path.startsWith("/app/profile");
+
+  const active = (href: string) => {
+    if (isProfileRoute) return false;
+    if (href === "/app/") return path === href || path === "/app";
+    if (href === "/app/discover/") {
+      return (
+        path.startsWith("/app/discover") || path.startsWith("/app/founder")
+      );
+    }
+    if (href === "/app/introductions/") {
+      return (
+        path.startsWith("/app/introductions") || path.startsWith("/app/studio")
+      );
+    }
+    return path.startsWith(href);
+  };
+
   return (
     <div
       className={`workspace-shell min-h-dvh md:grid ${
@@ -109,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
         <div className="mt-auto space-y-3">
-          <ProfileSwitcher />
+          <CandidateIdentityLink active={isProfileRoute} />
           <StorageStatus />
         </div>
       </aside>
@@ -123,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <Wordmark />
         </Link>
-        <ProfileSwitcher compact />
+        <CandidateIdentityLink compact active={isProfileRoute} />
       </header>
 
       <main
@@ -144,7 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile floating glass dock modeled on CampusOne */}
       <nav
         aria-label="Workspace"
-        className="fixed inset-x-3 bottom-3 z-30 mx-auto grid max-w-[29rem] grid-cols-4 gap-0.5 rounded-[1.75rem] border border-line/90 bg-surface/92 p-1.5 shadow-[var(--shadow-float)] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-2 sm:inset-x-3 bottom-3 z-30 mx-auto grid max-w-[30rem] grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,0.9fr)] gap-0.5 rounded-[1.75rem] border border-line/90 bg-surface/92 p-1.5 shadow-[var(--shadow-float)] backdrop-blur-xl md:hidden"
       >
         {nav.map(({ href, label, icon: Icon }) => {
           const isSelected = active(href);
@@ -153,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={href}
               href={href}
               aria-current={isSelected ? "page" : undefined}
-              className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[1.125rem] py-1 text-[11px] leading-tight transition-colors ${
+              className={`flex min-h-[50px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.125rem] px-0.5 py-1 text-[9px] leading-tight tracking-[-0.02em] min-[370px]:text-[10px] sm:text-[11px] transition-colors ${
                 isSelected
                   ? "bg-accent-soft font-semibold text-mark"
                   : "font-medium text-ink-2 hover:bg-sunk/60"
@@ -161,9 +256,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Icon
                 aria-hidden
-                className={`size-[19px] ${isSelected ? "text-accent" : ""}`}
+                className={`size-[18px] shrink-0 sm:size-[19px] ${isSelected ? "text-accent" : ""}`}
               />
-              {label}
+              <span className="max-w-full truncate">{label}</span>
             </Link>
           );
         })}

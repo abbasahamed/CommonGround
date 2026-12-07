@@ -10,6 +10,7 @@ import {
   PERSONAL_ID,
   PROFILE_CHANGE,
   setProfileFormDirty,
+  useHydrated,
   useLocal,
   writeLocal,
 } from "./local-pointers";
@@ -28,6 +29,7 @@ function shortSampleTitle(displayName: string) {
 }
 
 export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
+  const hydrated = useHydrated();
   const pathname = usePathname();
   const { profile, state } = useActiveProfile();
   const activePointer = useLocal(ACTIVE_PROFILE);
@@ -173,23 +175,23 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        data-profile-switcher="true"
+        data-profile-switcher={hydrated ? "true" : undefined}
         onClick={() => {
           setOpen((v) => !v);
         }}
         className={
           compact
-            ? "inline-flex min-h-9 max-w-[8.5rem] sm:max-w-[12.5rem] items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-1 text-left text-xs shadow-xs transition-colors hover:border-line-strong"
-            : "group flex w-full items-center gap-2.5 rounded-xl border-t border-line px-2 pt-3 pb-1.5 text-left text-sm transition-colors hover:bg-sunk/70"
+            ? "inline-flex min-h-9 max-w-[14rem] items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-left text-xs shadow-xs transition-colors hover:border-line-strong"
+            : "group inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-left text-sm shadow-xs transition-colors hover:border-line-strong hover:bg-paper"
         }
       >
-        <Monogram name={displayName} size={compact ? 24 : 36} />
+        <Monogram name={displayName} size={compact ? 24 : 28} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-ink">
             {displayName}
           </span>
           {!compact && (
-            <span className="block truncate text-xs text-ink-3">
+            <span className="block truncate text-[11px] text-ink-3">
               {subLabel}
             </span>
           )}
@@ -208,9 +210,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
           role="menu"
           aria-label="Active profile"
           onKeyDown={onMenuKeyDown}
-          className={`absolute z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-xl ${
-            compact ? "top-full right-0 mt-2" : "bottom-full left-0 mb-2"
-          }`}
+          className="absolute top-full left-0 z-50 mt-2 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-xl md:right-0 md:left-auto"
         >
           <p className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
             Switch profile

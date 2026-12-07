@@ -314,9 +314,14 @@ function StudioEditor({
         >
           <ArrowLeft aria-hidden className="size-4" /> {founder.name}
         </Link>
-        <Link href="/app/tracker/" className="btn btn-ghost">
-          Open tracker
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/app/introductions/" className="btn btn-ghost">
+            Introductions
+          </Link>
+          <Link href="/app/tracker/" className="btn btn-ghost">
+            Open tracker
+          </Link>
+        </div>
       </div>
       <header className="workspace-heading flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>

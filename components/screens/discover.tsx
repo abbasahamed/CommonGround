@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Recommendation } from "../../src/domain/contracts";
+import { BookmarkButton } from "../bookmarks";
 import { ErrorNotice, Loading, Monogram, Notice } from "../ui";
 import { DirectoryReason, DirectoryScore } from "../directory-match";
 import {
@@ -106,13 +107,16 @@ function Row({
       <div className="directory-metric" data-directory-cell="score">
         <DirectoryScore row={row} />
       </div>
-      <span
-        className="directory-action"
-        data-directory-cell="action"
-        aria-hidden
-      >
-        <ArrowUpRight className="size-4" />
-      </span>
+      <div className="directory-actions" data-directory-cell="action">
+        <BookmarkButton
+          founderId={founder.id}
+          founderName={founder.name}
+          variant="icon"
+        />
+        <span className="directory-action" aria-hidden>
+          <ArrowUpRight className="size-4" />
+        </span>
+      </div>
     </li>
   );
 }

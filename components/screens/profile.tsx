@@ -31,7 +31,9 @@ import {
   workspace,
   writeLocal,
 } from "../workspace";
+import { clearShortlist } from "../../src/persistence/bookmarks";
 import { setProfileFormDirty } from "../local-pointers";
+import { ProfileSwitcher } from "../profile-switcher";
 import { ErrorNotice, Loading, Notice, PageHeader, Status } from "../ui";
 import { PendingChipTray, SearchableMultiSelect } from "../profile-controls";
 import {
@@ -939,6 +941,7 @@ export function ProfileScreen() {
         return;
       }
       setStored(undefined);
+      clearShortlist(PERSONAL_ID);
       const cleared = emptyForm();
       setForm(cleared);
       setBaselineSnapshot(serializeForm(cleared));
@@ -964,6 +967,7 @@ export function ProfileScreen() {
       <PageHeader
         title="Candidate profile"
         lede="Local-first portfolio for founder matching and introductions."
+        actions={<ProfileSwitcher />}
       />
 
       {loading ? (
