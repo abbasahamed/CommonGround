@@ -60,23 +60,19 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
   await page
     .getByRole("button", { name: /Add \d+ suggestions for review/ })
     .click();
-  const skills = page.getByRole("region", { name: "Skills", exact: true });
-  await expect(skills.getByRole("textbox").first()).toHaveValue(
-    "Computer vision",
-  );
-  await skills.getByRole("textbox").first().fill("Computer vision");
-  await skills.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Confirm Computer vision" }).click();
   await page
-    .getByRole("region", { name: "Education" })
-    .getByRole("checkbox")
-    .check();
+    .locator("#section-education")
+    .getByRole("button", { name: /^Confirm / })
+    .first()
+    .click();
   await page
-    .getByRole("region", { name: "Projects" })
-    .getByRole("checkbox")
-    .check();
+    .locator("#section-projects")
+    .getByRole("button", { name: /^Confirm / })
+    .first()
+    .click();
   await page
-    .getByRole("region", { name: "Interests" })
-    .getByRole("textbox")
+    .getByRole("combobox", { name: "Confirmed interests" })
     .fill("Open-source tooling and model evaluation");
   await page
     .getByRole("combobox", { name: "Desired roles" })

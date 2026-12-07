@@ -1,0 +1,1611 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import {
+  Briefcase,
+  Check,
+  Edit3,
+  ExternalLink,
+  FolderGit2,
+  GraduationCap,
+  Lock,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import type { Evidence } from "../src/domain/contracts";
+import type { ResumeFact } from "../src/resume/suggest";
+import { Monogram } from "./ui";
+import {
+  formatEducationSummary,
+  formatExperienceSummary,
+  formatProjectSummary,
+  parseEducationSummary,
+  parseExperienceSummary,
+  parseProjectSummary,
+  type EducationDraft,
+  type ExperienceDraft,
+  type ProjectDraft,
+} from "../src/profile/structured";
+
+export type EvidenceRow = {
+  id: string;
+  summary: string;
+  origin: Evidence["origin"];
+  quality: Evidence["quality"];
+  locator?: string;
+};
+
+const groupMeta: Record<
+  ResumeFact["group"],
+  { label: string; plural: string }
+> = {
+  skills: { label: "Skill", plural: "Skills" },
+  projects: { label: "Project", plural: "Projects" },
+  employers: { label: "Experience", plural: "Experience" },
+  education: { label: "Education", plural: "Education" },
+  interests: { label: "Interest", plural: "Interests" },
+};
+
+function ProvenancePill({
+  row,
+  sample = false,
+}: {
+  row: EvidenceRow;
+  sample?: boolean;
+}) {
+  const sourceLabel = sample
+    ? "Sample preset"
+    : row.origin === "cv"
+      ? "From CV"
+      : row.origin === "public"
+        ? "Sample fact"
+        : "Added by you";
+  const confirmed = row.quality === "confirmed";
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+          confirmed
+            ? "bg-accent-soft text-accent"
+            : "border border-dashed border-mark/40 bg-paper text-mark"
+        }`}
+      >
+        {confirmed ? (
+          <>
+            <Check aria-hidden className="size-3" />
+            Confirmed
+          </>
+        ) : (
+          "Pending review"
+        )}
+      </span>
+      <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-ink-3">
+        {sourceLabel}
+      </span>
+    </div>
+  );
+}
+
+export function ProfileOverviewCard({
+  name,
+  headline,
+  roles,
+  cities,
+  remoteOk,
+  goal,
+  confirmedCount,
+  pendingCount,
+  updatedAt,
+  isReadOnlySample,
+}: {
+  name: string;
+  headline: string;
+  roles: string[];
+  cities: string[];
+  remoteOk: boolean;
+  goal: string;
+  confirmedCount: number;
+  pendingCount: number;
+  updatedAt?: string;
+  isReadOnlySample: boolean;
+}) {
+  const goalLabels: Record<string, string> = {
+    internship: "Internship outreach",
+    full_time: "Full-time outreach",
+    exploratory: "Exploratory conversation",
+  };
+  const locationSummary = [
+    remoteOk ? "Remote open" : undefined,
+    cities.length > 0 ? cities.join(" · ") : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <section aria-label="Profile overview" className="workspace-next">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
+          <Monogram
+            name={
+              isReadOnlySample
+                ? name.replace(/^Synthetic candidate\s*·\s*/i, "") || "Sample"
+                : name.trim() || "Your Name"
+            }
+            size={52}
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tag">
+                {isReadOnlySample ? "Read-only sample" : "Personal profile"}
+              </span>
+              <span className="text-xs text-ink-3">
+                {goalLabels[goal] ?? goal}
+              </span>
+              {updatedAt && (
+                <span className="num text-xs text-ink-3">
+                  Saved {updatedAt.slice(0, 10)}
+                </span>
+              )}
+            </div>
+            <h2 className="headline mt-1.5 text-xl text-ink sm:text-2xl">
+              {name.trim() || "Add your name"}
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-2">
+              {headline ||
+                "Confirm skills, education, or a project below to build a headline grounded in verified details."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-lg border border-[#c7ddf5] bg-[#ffffffcc] px-3 py-2 font-medium text-ink">
+            <strong className="num text-accent">{confirmedCount}</strong>{" "}
+            confirmed
+          </span>
+          {pendingCount > 0 && (
+            <span className="rounded-lg border border-dashed border-mark/40 bg-[#ffffffcc] px-3 py-2 font-medium text-mark">
+              <strong className="num">{pendingCount}</strong> pending review
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#cde0f6] pt-3 text-xs text-ink-2">
+        {roles.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-ink-3">Target roles:</span>
+            {roles.map((role) => (
+              <span
+                key={role}
+                className="rounded-full bg-[#ffffffcc] px-2.5 py-1 font-medium text-ink"
+              >
+                {role}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-ink-3">No target roles selected yet</span>
+        )}
+        {locationSummary && (
+          <>
+            <span aria-hidden className="text-ink-3">
+              •
+            </span>
+            <span className="font-medium text-ink-2">{locationSummary}</span>
+          </>
+        )}
+        {isReadOnlySample && (
+          <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-ink-3">
+            <Lock aria-hidden className="size-3.5" />
+            Catalog sample stays unchanged
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function SectionCard({
+  id,
+  eyebrow,
+  title,
+  description,
+  icon,
+  action,
+  children,
+}: {
+  id?: string;
+  eyebrow: string;
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="workspace-panel scroll-mt-24">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink-3">
+            {icon}
+            <span className="eyebrow">{eyebrow}</span>
+          </div>
+          <h2 className="headline mt-1 text-lg text-ink sm:text-xl">{title}</h2>
+          {description && (
+            <p className="mt-1 max-w-2xl text-sm text-ink-2">{description}</p>
+          )}
+        </div>
+        {action}
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export function ProjectSection({
+  rows,
+  disabled,
+  onSave,
+  onToggleConfirm,
+  onRemove,
+}: {
+  rows: EvidenceRow[];
+  disabled: boolean;
+  onSave: (summary: string, confirmed: boolean, existingId?: string) => void;
+  onToggleConfirm: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [editingId, setEditingId] = useState<string | "new" | null>(null);
+  const [draft, setDraft] = useState<ProjectDraft>({
+    name: "",
+    description: "",
+    technologies: "",
+    contribution: "",
+    outcome: "",
+    link: "",
+  });
+  const [confirmOnSave, setConfirmOnSave] = useState(true);
+  const [error, setError] = useState("");
+
+  function openNew() {
+    setDraft({
+      name: "",
+      description: "",
+      technologies: "",
+      contribution: "",
+      outcome: "",
+      link: "",
+    });
+    setConfirmOnSave(true);
+    setError("");
+    setEditingId("new");
+  }
+
+  function openEdit(row: EvidenceRow) {
+    setDraft(parseProjectSummary(row.summary));
+    setConfirmOnSave(row.quality === "confirmed");
+    setError("");
+    setEditingId(row.id);
+  }
+
+  function submit() {
+    if (!draft.name.trim() && !draft.description.trim()) {
+      setError("Add a project name and a short summary of what you built.");
+      return;
+    }
+    if (!draft.description.trim()) {
+      setError("Describe what you built or solved so drafts can ground in it.");
+      return;
+    }
+    const formatted = formatProjectSummary(draft);
+    onSave(
+      formatted,
+      confirmOnSave,
+      editingId === "new" ? undefined : (editingId ?? undefined),
+    );
+    setEditingId(null);
+    setError("");
+  }
+
+  return (
+    <SectionCard
+      id="section-projects"
+      eyebrow="Projects"
+      title="Builds & shipped work"
+      description="Highlight concrete software, research, or coursework builds. Confirmed projects anchor ranking explanations and founder emails."
+      icon={<FolderGit2 aria-hidden className="size-4 text-accent" />}
+      action={
+        !disabled &&
+        editingId === null && (
+          <button
+            type="button"
+            onClick={openNew}
+            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+          >
+            <Plus aria-hidden className="size-4" />
+            Add project
+          </button>
+        )
+      }
+    >
+      {rows.length === 0 && editingId === null ? (
+        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
+          <p className="font-medium text-ink">No projects added yet</p>
+          <p className="mt-1 text-xs text-ink-3">
+            Even one weekend build, hackathon submission, or open-source fix
+            gives founders concrete proof of how you work.
+          </p>
+          {!disabled && (
+            <button
+              type="button"
+              onClick={openNew}
+              className="btn btn-secondary mt-3 min-h-10 px-3 text-xs"
+            >
+              <Plus aria-hidden className="size-4" />
+              Add your first project
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((row) => {
+            const parsed = parseProjectSummary(row.summary);
+            const title = parsed.name || "Project";
+            const stackItems = parsed.technologies
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+
+            if (editingId === row.id) {
+              return (
+                <li key={row.id}>
+                  <ProjectEditorForm
+                    title={`Edit ${title}`}
+                    draft={draft}
+                    setDraft={setDraft}
+                    confirmOnSave={confirmOnSave}
+                    setConfirmOnSave={setConfirmOnSave}
+                    error={error}
+                    onSubmit={submit}
+                    onCancel={() => setEditingId(null)}
+                  />
+                </li>
+              );
+            }
+
+            return (
+              <li
+                key={row.id}
+                className="rounded-xl border border-line bg-paper/60 p-4 transition-colors hover:border-line-strong/60"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-ink">{title}</h3>
+                      <ProvenancePill row={row} sample={disabled} />
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+                      {parsed.description || row.summary}
+                    </p>
+                    {parsed.contribution && (
+                      <p className="mt-1.5 text-xs text-ink-2">
+                        <span className="font-semibold text-ink-3">
+                          Contribution:{" "}
+                        </span>
+                        {parsed.contribution}
+                      </p>
+                    )}
+                    {parsed.outcome && (
+                      <p className="mt-1 text-xs text-ink-2">
+                        <span className="font-semibold text-ink-3">
+                          Outcome:{" "}
+                        </span>
+                        {parsed.outcome}
+                      </p>
+                    )}
+                    {stackItems.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {stackItems.map((tech) => (
+                          <span
+                            key={tech}
+                            className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-2"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {parsed.link && (
+                      <a
+                        href={
+                          /^https?:\/\//i.test(parsed.link)
+                            ? parsed.link
+                            : `https://${parsed.link}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent underline underline-offset-2"
+                      >
+                        {parsed.link}
+                        <ExternalLink aria-hidden className="size-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {!disabled && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleConfirm(row.id)}
+                        aria-label={
+                          row.quality === "confirmed"
+                            ? `Mark ${title} as pending review`
+                            : `Confirm ${title}`
+                        }
+                        className={`btn min-h-9 px-2.5 text-xs ${
+                          row.quality === "confirmed"
+                            ? "btn-ghost text-ink-2"
+                            : "btn-secondary border-accent/40 text-accent"
+                        }`}
+                      >
+                        <Check aria-hidden className="size-3.5" />
+                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(row)}
+                        aria-label={`Edit ${title}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs"
+                      >
+                        <Edit3 aria-hidden className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemove(row.id)}
+                        aria-label={`Remove ${title}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs text-danger hover:bg-danger-soft"
+                      >
+                        <Trash2 aria-hidden className="size-3.5" />
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {editingId === "new" && (
+        <div className="mt-3">
+          <ProjectEditorForm
+            title="New project"
+            draft={draft}
+            setDraft={setDraft}
+            confirmOnSave={confirmOnSave}
+            setConfirmOnSave={setConfirmOnSave}
+            error={error}
+            onSubmit={submit}
+            onCancel={() => setEditingId(null)}
+          />
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function ProjectEditorForm({
+  title,
+  draft,
+  setDraft,
+  confirmOnSave,
+  setConfirmOnSave,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  title: string;
+  draft: ProjectDraft;
+  setDraft: (next: ProjectDraft) => void;
+  confirmOnSave: boolean;
+  setConfirmOnSave: (next: boolean) => void;
+  error: string;
+  onSubmit: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-accent/40 bg-paper p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Close project editor"
+          className="btn btn-ghost min-h-8 px-2 text-xs"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="proj-name" className="label">
+            Project name
+          </label>
+          <input
+            id="proj-name"
+            type="text"
+            className="field text-sm"
+            value={draft.name}
+            placeholder="e.g. TracePulse"
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="proj-tech" className="label">
+            Technologies used
+          </label>
+          <input
+            id="proj-tech"
+            type="text"
+            className="field text-sm"
+            value={draft.technologies}
+            placeholder="e.g. TypeScript, React, Docker"
+            onChange={(e) =>
+              setDraft({ ...draft, technologies: e.target.value })
+            }
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="proj-desc" className="label">
+            What you built (description)
+          </label>
+          <textarea
+            id="proj-desc"
+            rows={2}
+            className="field min-h-20 py-2 text-sm"
+            value={draft.description}
+            placeholder="e.g. Built a browser-first latency dashboard and alert router for containerized microservices"
+            onChange={(e) =>
+              setDraft({ ...draft, description: e.target.value })
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="proj-contrib" className="label">
+            Your role / contribution
+          </label>
+          <input
+            id="proj-contrib"
+            type="text"
+            className="field text-sm"
+            value={draft.contribution}
+            placeholder="e.g. Owned frontend architecture & worker queue"
+            onChange={(e) =>
+              setDraft({ ...draft, contribution: e.target.value })
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="proj-outcome" className="label">
+            Outcome (optional)
+          </label>
+          <input
+            id="proj-outcome"
+            type="text"
+            className="field text-sm"
+            value={draft.outcome ?? ""}
+            placeholder="e.g. Cut alert triage time by 40%"
+            onChange={(e) => setDraft({ ...draft, outcome: e.target.value })}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="proj-link" className="label">
+            GitHub or project link (optional)
+          </label>
+          <input
+            id="proj-link"
+            type="url"
+            className="field text-sm"
+            value={draft.link ?? ""}
+            placeholder="https://github.com/username/project"
+            onChange={(e) => setDraft({ ...draft, link: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+        <input
+          type="checkbox"
+          checked={confirmOnSave}
+          onChange={(e) => setConfirmOnSave(e.target.checked)}
+          className="size-4 accent-[var(--accent)]"
+        />
+        Confirm for ranking &amp; founder outreach drafts
+      </label>
+
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-medium text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onSubmit}
+          className="btn btn-primary min-h-10 px-4 text-xs sm:text-sm"
+        >
+          Save project
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ExperienceSection({
+  rows,
+  disabled,
+  onSave,
+  onToggleConfirm,
+  onRemove,
+}: {
+  rows: EvidenceRow[];
+  disabled: boolean;
+  onSave: (summary: string, confirmed: boolean, existingId?: string) => void;
+  onToggleConfirm: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [editingId, setEditingId] = useState<string | "new" | null>(null);
+  const [draft, setDraft] = useState<ExperienceDraft>({
+    organisation: "",
+    role: "",
+    startDate: "",
+    endDate: "",
+    current: false,
+    description: "",
+  });
+  const [confirmOnSave, setConfirmOnSave] = useState(true);
+  const [error, setError] = useState("");
+
+  function openNew() {
+    setDraft({
+      organisation: "",
+      role: "",
+      startDate: "",
+      endDate: "",
+      current: false,
+      description: "",
+    });
+    setConfirmOnSave(true);
+    setError("");
+    setEditingId("new");
+  }
+
+  function openEdit(row: EvidenceRow) {
+    setDraft(parseExperienceSummary(row.summary));
+    setConfirmOnSave(row.quality === "confirmed");
+    setError("");
+    setEditingId(row.id);
+  }
+
+  function submit() {
+    if (!draft.organisation.trim() || !draft.role.trim()) {
+      setError("Enter both the organisation name and your role or title.");
+      return;
+    }
+    const formatted = formatExperienceSummary(draft);
+    onSave(
+      formatted,
+      confirmOnSave,
+      editingId === "new" ? undefined : (editingId ?? undefined),
+    );
+    setEditingId(null);
+    setError("");
+  }
+
+  return (
+    <SectionCard
+      id="section-experience"
+      eyebrow="Experience"
+      title="Internships & work history"
+      description="Optional for students — internships, part-time engineering roles, research assistantships, or team leads."
+      icon={<Briefcase aria-hidden className="size-4 text-accent" />}
+      action={
+        !disabled &&
+        editingId === null && (
+          <button
+            type="button"
+            onClick={openNew}
+            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+          >
+            <Plus aria-hidden className="size-4" />
+            Add experience
+          </button>
+        )
+      }
+    >
+      {rows.length === 0 && editingId === null ? (
+        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
+          <p className="font-medium text-ink">No work experience listed</p>
+          <p className="mt-1 text-xs text-ink-3">
+            Internships and prior roles are optional. If you have not completed
+            one yet, your projects, skills, and education still carry full
+            matching weight.
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((row) => {
+            const parsed = parseExperienceSummary(row.summary);
+            const heading = parsed.role
+              ? `${parsed.role}${parsed.organisation ? ` at ${parsed.organisation}` : ""}`
+              : parsed.organisation || row.summary;
+            const dateLabel = parsed.startDate
+              ? `${parsed.startDate}${parsed.current ? "–Present" : parsed.endDate ? `–${parsed.endDate}` : ""}`
+              : parsed.current
+                ? "Present"
+                : "";
+
+            if (editingId === row.id) {
+              return (
+                <li key={row.id}>
+                  <ExperienceEditorForm
+                    title={`Edit ${heading}`}
+                    draft={draft}
+                    setDraft={setDraft}
+                    confirmOnSave={confirmOnSave}
+                    setConfirmOnSave={setConfirmOnSave}
+                    error={error}
+                    onSubmit={submit}
+                    onCancel={() => setEditingId(null)}
+                  />
+                </li>
+              );
+            }
+
+            return (
+              <li
+                key={row.id}
+                className="rounded-xl border border-line bg-paper/60 p-4"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-ink">{heading}</h3>
+                      {dateLabel && (
+                        <span className="num text-xs text-ink-3">
+                          {dateLabel}
+                        </span>
+                      )}
+                      <ProvenancePill row={row} sample={disabled} />
+                    </div>
+                    {parsed.description && (
+                      <p className="mt-1.5 text-sm text-ink-2">
+                        {parsed.description}
+                      </p>
+                    )}
+                  </div>
+                  {!disabled && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleConfirm(row.id)}
+                        aria-label={
+                          row.quality === "confirmed"
+                            ? `Mark ${heading} as pending review`
+                            : `Confirm ${heading}`
+                        }
+                        className={`btn min-h-9 px-2.5 text-xs ${
+                          row.quality === "confirmed"
+                            ? "btn-ghost text-ink-2"
+                            : "btn-secondary border-accent/40 text-accent"
+                        }`}
+                      >
+                        <Check aria-hidden className="size-3.5" />
+                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(row)}
+                        aria-label={`Edit ${heading}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs"
+                      >
+                        <Edit3 aria-hidden className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemove(row.id)}
+                        aria-label={`Remove ${heading}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs text-danger hover:bg-danger-soft"
+                      >
+                        <Trash2 aria-hidden className="size-3.5" />
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {editingId === "new" && (
+        <div className="mt-3">
+          <ExperienceEditorForm
+            title="New experience"
+            draft={draft}
+            setDraft={setDraft}
+            confirmOnSave={confirmOnSave}
+            setConfirmOnSave={setConfirmOnSave}
+            error={error}
+            onSubmit={submit}
+            onCancel={() => setEditingId(null)}
+          />
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function ExperienceEditorForm({
+  title,
+  draft,
+  setDraft,
+  confirmOnSave,
+  setConfirmOnSave,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  title: string;
+  draft: ExperienceDraft;
+  setDraft: (next: ExperienceDraft) => void;
+  confirmOnSave: boolean;
+  setConfirmOnSave: (next: boolean) => void;
+  error: string;
+  onSubmit: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-accent/40 bg-paper p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Close experience editor"
+          className="btn btn-ghost min-h-8 px-2 text-xs"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="exp-org" className="label">
+            Organisation
+          </label>
+          <input
+            id="exp-org"
+            type="text"
+            className="field text-sm"
+            value={draft.organisation}
+            placeholder="e.g. Acme Cloud"
+            onChange={(e) =>
+              setDraft({ ...draft, organisation: e.target.value })
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="exp-role" className="label">
+            Role / title
+          </label>
+          <input
+            id="exp-role"
+            type="text"
+            className="field text-sm"
+            value={draft.role}
+            placeholder="e.g. Frontend Engineering Intern"
+            onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="exp-start" className="label">
+            Start date
+          </label>
+          <input
+            id="exp-start"
+            type="text"
+            className="field text-sm"
+            value={draft.startDate ?? ""}
+            placeholder="e.g. May 2025"
+            onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="exp-end" className="label">
+            End date
+          </label>
+          <input
+            id="exp-end"
+            type="text"
+            disabled={Boolean(draft.current)}
+            className="field text-sm disabled:bg-sunk disabled:text-ink-3"
+            value={draft.current ? "Present" : (draft.endDate ?? "")}
+            placeholder="e.g. Jul 2025"
+            onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+            <input
+              type="checkbox"
+              checked={Boolean(draft.current)}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  current: e.target.checked,
+                  endDate: e.target.checked ? "" : draft.endDate,
+                })
+              }
+              className="size-4 accent-[var(--accent)]"
+            />
+            Currently working here
+          </label>
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="exp-desc" className="label">
+            Short description (optional)
+          </label>
+          <textarea
+            id="exp-desc"
+            rows={2}
+            className="field min-h-16 py-2 text-sm"
+            value={draft.description ?? ""}
+            placeholder="e.g. Shipped billing webhook retries and reduced checkout timeout errors"
+            onChange={(e) =>
+              setDraft({ ...draft, description: e.target.value })
+            }
+          />
+        </div>
+      </div>
+
+      <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+        <input
+          type="checkbox"
+          checked={confirmOnSave}
+          onChange={(e) => setConfirmOnSave(e.target.checked)}
+          className="size-4 accent-[var(--accent)]"
+        />
+        Confirm for ranking &amp; founder outreach drafts
+      </label>
+
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-medium text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onSubmit}
+          className="btn btn-primary min-h-10 px-4 text-xs sm:text-sm"
+        >
+          Save experience
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function EducationSection({
+  rows,
+  disabled,
+  onSave,
+  onToggleConfirm,
+  onRemove,
+}: {
+  rows: EvidenceRow[];
+  disabled: boolean;
+  onSave: (summary: string, confirmed: boolean, existingId?: string) => void;
+  onToggleConfirm: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [editingId, setEditingId] = useState<string | "new" | null>(null);
+  const [draft, setDraft] = useState<EducationDraft>({
+    institution: "",
+    degree: "",
+    field: "",
+    startYear: "",
+    endYear: "",
+    current: true,
+  });
+  const [confirmOnSave, setConfirmOnSave] = useState(true);
+  const [error, setError] = useState("");
+
+  function openNew() {
+    setDraft({
+      institution: "",
+      degree: "",
+      field: "",
+      startYear: "",
+      endYear: "",
+      current: true,
+    });
+    setConfirmOnSave(true);
+    setError("");
+    setEditingId("new");
+  }
+
+  function openEdit(row: EvidenceRow) {
+    setDraft(parseEducationSummary(row.summary));
+    setConfirmOnSave(row.quality === "confirmed");
+    setError("");
+    setEditingId(row.id);
+  }
+
+  function submit() {
+    if (!draft.institution.trim()) {
+      setError("Enter your university, college, or school name.");
+      return;
+    }
+    if (!draft.degree.trim() && !draft.field.trim()) {
+      setError("Add your degree or field of study.");
+      return;
+    }
+    const formatted = formatEducationSummary(draft);
+    onSave(
+      formatted,
+      confirmOnSave,
+      editingId === "new" ? undefined : (editingId ?? undefined),
+    );
+    setEditingId(null);
+    setError("");
+  }
+
+  return (
+    <SectionCard
+      id="section-education"
+      eyebrow="Education"
+      title="Academic background"
+      description="Matched against founder alumni links only when verified. Keep institution names clean and accurate."
+      icon={<GraduationCap aria-hidden className="size-4 text-accent" />}
+      action={
+        !disabled &&
+        editingId === null && (
+          <button
+            type="button"
+            onClick={openNew}
+            className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+          >
+            <Plus aria-hidden className="size-4" />
+            Add education
+          </button>
+        )
+      }
+    >
+      {rows.length === 0 && editingId === null ? (
+        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
+          <p className="font-medium text-ink">No education added yet</p>
+          <p className="mt-1 text-xs text-ink-3">
+            Add your degree, institution, and expected graduation year so
+            outreach drafts describe your academic standing accurately.
+          </p>
+          {!disabled && (
+            <button
+              type="button"
+              onClick={openNew}
+              className="btn btn-secondary mt-3 min-h-10 px-3 text-xs"
+            >
+              <Plus aria-hidden className="size-4" />
+              Add degree or school
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((row) => {
+            const parsed = parseEducationSummary(row.summary);
+            const prog =
+              parsed.degree && parsed.field
+                ? `${parsed.degree} — ${parsed.field}`
+                : parsed.degree || parsed.field || "Study program";
+            const years =
+              parsed.startYear && parsed.endYear
+                ? `${parsed.startYear}–${parsed.endYear}`
+                : parsed.endYear || parsed.startYear || "";
+
+            if (editingId === row.id) {
+              return (
+                <li key={row.id}>
+                  <EducationEditorForm
+                    title={`Edit ${parsed.institution || "education"}`}
+                    draft={draft}
+                    setDraft={setDraft}
+                    confirmOnSave={confirmOnSave}
+                    setConfirmOnSave={setConfirmOnSave}
+                    error={error}
+                    onSubmit={submit}
+                    onCancel={() => setEditingId(null)}
+                  />
+                </li>
+              );
+            }
+
+            return (
+              <li
+                key={row.id}
+                className="rounded-xl border border-line bg-paper/60 p-4"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-ink">
+                        {parsed.institution || row.summary}
+                      </h3>
+                      {parsed.current && (
+                        <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-2 border border-line">
+                          Currently studying
+                        </span>
+                      )}
+                      <ProvenancePill row={row} sample={disabled} />
+                    </div>
+                    <p className="mt-1 text-sm text-ink-2">
+                      {prog}
+                      {years ? (
+                        <span className="num text-ink-3"> ({years})</span>
+                      ) : null}
+                    </p>
+                  </div>
+                  {!disabled && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleConfirm(row.id)}
+                        aria-label={
+                          row.quality === "confirmed"
+                            ? `Mark ${parsed.institution || "education"} as pending review`
+                            : `Confirm ${parsed.institution || "education"}`
+                        }
+                        className={`btn min-h-9 px-2.5 text-xs ${
+                          row.quality === "confirmed"
+                            ? "btn-ghost text-ink-2"
+                            : "btn-secondary border-accent/40 text-accent"
+                        }`}
+                      >
+                        <Check aria-hidden className="size-3.5" />
+                        {row.quality === "confirmed" ? "Confirmed" : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(row)}
+                        aria-label={`Edit ${parsed.institution || "education"}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs"
+                      >
+                        <Edit3 aria-hidden className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemove(row.id)}
+                        aria-label={`Remove ${parsed.institution || "education"}`}
+                        className="btn btn-ghost min-h-9 px-2.5 text-xs text-danger hover:bg-danger-soft"
+                      >
+                        <Trash2 aria-hidden className="size-3.5" />
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {editingId === "new" && (
+        <div className="mt-3">
+          <EducationEditorForm
+            title="New education"
+            draft={draft}
+            setDraft={setDraft}
+            confirmOnSave={confirmOnSave}
+            setConfirmOnSave={setConfirmOnSave}
+            error={error}
+            onSubmit={submit}
+            onCancel={() => setEditingId(null)}
+          />
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function EducationEditorForm({
+  title,
+  draft,
+  setDraft,
+  confirmOnSave,
+  setConfirmOnSave,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  title: string;
+  draft: EducationDraft;
+  setDraft: (next: EducationDraft) => void;
+  confirmOnSave: boolean;
+  setConfirmOnSave: (next: boolean) => void;
+  error: string;
+  onSubmit: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-accent/40 bg-paper p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Close education editor"
+          className="btn btn-ghost min-h-8 px-2 text-xs"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label htmlFor="edu-inst" className="label">
+            Institution
+          </label>
+          <input
+            id="edu-inst"
+            type="text"
+            className="field text-sm"
+            value={draft.institution}
+            placeholder="e.g. Anna University, Chennai"
+            onChange={(e) =>
+              setDraft({ ...draft, institution: e.target.value })
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="edu-degree" className="label">
+            Degree
+          </label>
+          <input
+            id="edu-degree"
+            type="text"
+            className="field text-sm"
+            value={draft.degree}
+            placeholder="e.g. B.Tech"
+            onChange={(e) => setDraft({ ...draft, degree: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="edu-field" className="label">
+            Field of study
+          </label>
+          <input
+            id="edu-field"
+            type="text"
+            className="field text-sm"
+            value={draft.field}
+            placeholder="e.g. Computer Science"
+            onChange={(e) => setDraft({ ...draft, field: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="edu-start" className="label">
+            Start year
+          </label>
+          <input
+            id="edu-start"
+            type="text"
+            inputMode="numeric"
+            className="field num text-sm"
+            value={draft.startYear ?? ""}
+            placeholder="e.g. 2025"
+            onChange={(e) => setDraft({ ...draft, startYear: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="edu-end" className="label">
+            Graduation / expected year
+          </label>
+          <input
+            id="edu-end"
+            type="text"
+            inputMode="numeric"
+            className="field num text-sm"
+            value={draft.endYear ?? ""}
+            placeholder="e.g. 2029"
+            onChange={(e) => setDraft({ ...draft, endYear: e.target.value })}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+            <input
+              type="checkbox"
+              checked={Boolean(draft.current)}
+              onChange={(e) =>
+                setDraft({ ...draft, current: e.target.checked })
+              }
+              className="size-4 accent-[var(--accent)]"
+            />
+            Currently studying here
+          </label>
+        </div>
+      </div>
+
+      <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+        <input
+          type="checkbox"
+          checked={confirmOnSave}
+          onChange={(e) => setConfirmOnSave(e.target.checked)}
+          className="size-4 accent-[var(--accent)]"
+        />
+        Confirm for ranking &amp; founder outreach drafts
+      </label>
+
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-medium text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onSubmit}
+          className="btn btn-primary min-h-10 px-4 text-xs sm:text-sm"
+        >
+          Save education
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn btn-secondary min-h-10 px-3 text-xs sm:text-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ResumeImportSection({
+  disabled,
+  suggestedName,
+  suggestions,
+  error,
+  reading,
+  onFile,
+  onApplyName,
+  onAddSelected,
+  onDismissAll,
+  rawText,
+}: {
+  disabled: boolean;
+  suggestedName?: string;
+  suggestions: ResumeFact[];
+  error?: string;
+  reading: boolean;
+  onFile: (file: File) => void;
+  onApplyName: (name: string) => void;
+  onAddSelected: (selected: ResumeFact[]) => void;
+  onDismissAll: () => void;
+  rawText?: string;
+}) {
+  const [excludedIndices, setExcludedIndices] = useState<Set<number>>(
+    () => new Set(),
+  );
+
+  function toggleIndex(index: number) {
+    setExcludedIndices((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
+  const includedFacts = suggestions.filter(
+    (_, idx) => !excludedIndices.has(idx),
+  );
+  const grouped = (
+    ["skills", "projects", "employers", "education", "interests"] as const
+  ).map((group) => ({
+    group,
+    label: groupMeta[group].plural,
+    items: suggestions
+      .map((fact, index) => ({ fact, index }))
+      .filter((entry) => entry.fact.group === group),
+  }));
+
+  const countSummary = grouped
+    .filter((g) => g.items.length > 0)
+    .map((g) => `${g.items.length} ${g.label.toLowerCase()}`)
+    .join(" · ");
+
+  return (
+    <SectionCard
+      id="section-resume"
+      eyebrow="CV / Resume import"
+      title="Extract structured suggestions in browser memory"
+      description="Parsed locally in your browser — raw resume files are never saved, uploaded, or stored in IndexedDB. Suggested items stay pending until you review and confirm them."
+      icon={<Sparkles aria-hidden className="size-4 text-accent" />}
+      action={
+        <label
+          className={`btn btn-secondary min-h-10 cursor-pointer px-3.5 text-xs sm:text-sm ${
+            disabled || reading ? "pointer-events-none opacity-50" : ""
+          }`}
+        >
+          {reading ? "Reading file…" : "Upload PDF or TXT"}
+          <input
+            type="file"
+            accept=".pdf,.txt,application/pdf,text/plain"
+            disabled={disabled || reading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) {
+                setExcludedIndices(new Set());
+                onFile(file);
+              }
+              event.currentTarget.value = "";
+            }}
+            className="sr-only"
+          />
+        </label>
+      }
+    >
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+        >
+          {error}
+        </p>
+      )}
+
+      {suggestions.length === 0 && !suggestedName ? (
+        <p className="text-xs text-ink-3">
+          Optional shortcut: drop in a PDF or plain-text resume, trim noisy
+          lines, and pull verified skills, projects, and education directly into
+          review.
+        </p>
+      ) : (
+        <div className="space-y-4 rounded-xl border border-line bg-paper p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                Extraction summary:{" "}
+                <span className="font-normal text-ink-2">
+                  {countSummary || "Name detected"}
+                </span>
+              </p>
+              <p className="mt-0.5 text-xs text-ink-3">
+                Uncheck any line you want to skip before adding suggestions to
+                your profile.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissAll}
+              className="btn btn-ghost min-h-8 px-2 text-xs text-ink-3"
+            >
+              Discard extract
+            </button>
+          </div>
+
+          {suggestedName && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+              <span className="text-xs text-ink-2">
+                Detected candidate name:{" "}
+                <strong className="text-ink">{suggestedName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onApplyName(suggestedName)}
+                className="btn btn-secondary min-h-9 px-3 text-xs"
+              >
+                Use suggested name: {suggestedName}
+              </button>
+            </div>
+          )}
+
+          {grouped
+            .filter((g) => g.items.length > 0)
+            .map((g) => (
+              <div key={g.group}>
+                <h3 className="text-xs font-semibold text-ink-3">
+                  {g.label} ({g.items.length})
+                </h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {g.items.map(({ fact, index }) => {
+                    const checked = !excludedIndices.has(index);
+                    return (
+                      <li key={`${fact.group}-${fact.summary}-${index}`}>
+                        <label className="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs hover:border-line-strong/70">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleIndex(index)}
+                            className="mt-0.5 size-4 accent-[var(--accent)]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="font-medium text-ink">
+                              {fact.summary}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-ink-3">
+                              {fact.locator}
+                            </span>
+                          </div>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+
+          {suggestions.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <p className="text-xs text-ink-2">
+                Selected items enter as <strong>pending review</strong> and will
+                not be used in founder drafts until confirmed.
+              </p>
+              <button
+                type="button"
+                disabled={includedFacts.length === 0}
+                onClick={() => {
+                  onAddSelected(includedFacts);
+                  setExcludedIndices(new Set());
+                }}
+                className="btn btn-primary min-h-10 px-4 text-xs sm:text-sm"
+              >
+                Add {includedFacts.length} suggestions for review
+              </button>
+            </div>
+          )}
+
+          {rawText && (
+            <details open className="border-t border-line pt-2.5 text-xs">
+              <summary className="cursor-pointer font-medium text-ink-3 hover:text-ink">
+                Inspect extracted text (kept in memory only)
+              </summary>
+              <textarea
+                aria-label="Extracted text"
+                readOnly
+                rows={4}
+                value={rawText}
+                className="field mt-2 min-h-20 bg-surface font-mono text-[11px] text-ink-2"
+              />
+            </details>
+          )}
+        </div>
+      )}
+    </SectionCard>
+  );
+}

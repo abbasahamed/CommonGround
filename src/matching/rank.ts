@@ -32,6 +32,9 @@ const roles: Record<string, string[]> = {
     "cloud infrastructure",
   ],
   "frontend engineer": ["developer tools", "consumer technology"],
+  "data engineer": ["ai", "developer tools", "cloud infrastructure"],
+  "ui ux designer": ["consumer technology", "saas", "developer tools"],
+  "mobile developer": ["consumer technology", "payments", "saas"],
 };
 export const neighbors: Record<string, string[]> = {
   "api testing": ["browser testing", "api development"],
@@ -175,6 +178,16 @@ export const normalize = (value: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}+#]+/gu, " ")
     .trim();
+const canonicalIndustryMap: Record<string, string> = {
+  "artificial intelligence": "ai",
+  deeptech: "deep tech",
+  healthtech: "health tech",
+  "enterprise software": "saas",
+};
+const canonicalIndustry = (value: string) => {
+  const key = normalize(value);
+  return canonicalIndustryMap[key] ?? key;
+};
 const city = (value: string) => {
   const label = normalize(value);
   return (
@@ -359,9 +372,10 @@ export function rankFounders(
           : [],
     );
 
-    const preferred = profile?.preferences.industries.map(normalize) ?? [];
+    const preferred =
+      profile?.preferences.industries.map(canonicalIndustry) ?? [];
     const industry = company.industries.find((tag) =>
-      preferred.includes(normalize(tag)),
+      preferred.includes(canonicalIndustry(tag)),
     );
     const roleMatch = desiredRoles.find((role) =>
       roles[role].some((tag) => industries.includes(tag)),
