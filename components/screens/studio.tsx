@@ -314,9 +314,14 @@ function StudioEditor({
         >
           <ArrowLeft aria-hidden className="size-4" /> {founder.name}
         </Link>
-        <Link href="/app/tracker/" className="btn btn-ghost">
-          Open tracker
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/app/introductions/" className="btn btn-ghost">
+            Introductions
+          </Link>
+          <Link href="/app/tracker/" className="btn btn-ghost">
+            Open tracker
+          </Link>
+        </div>
       </div>
       <header className="workspace-heading flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -394,11 +399,16 @@ function StudioEditor({
               Draft
             </h2>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
-              <p>
-                Introduction to <strong>{founder.name}</strong> ·{" "}
-                <span className="text-ink-3">
-                  Edit freely, save a revision, and verify claims before
-                  self-testing.
+              <p
+                title="Edit freely, save a revision, and verify claims before self-testing."
+                className="flex items-center gap-1.5"
+              >
+                <span>
+                  Write an introduction to{" "}
+                  <strong className="text-ink">{founder.name}</strong>
+                </span>
+                <span className="text-xs text-ink-3">
+                  · Save revision before testing
                 </span>
               </p>
               <a
@@ -411,11 +421,11 @@ function StudioEditor({
                 Review sources
               </a>
             </div>
-            <div className="studio-paper px-3 sm:px-5">
-              <label className="block border-b border-line py-3">
+            <div className="studio-paper px-4 sm:px-6 transition-colors focus-within:border-accent/50">
+              <label className="block border-b border-line py-3.5">
                 <span className="sr-only">Subject</span>
                 <input
-                  className="headline min-h-10 w-full bg-transparent text-lg placeholder:text-ink-3 sm:text-xl"
+                  className="headline min-h-10 w-full bg-transparent text-lg tracking-[-0.015em] placeholder:text-ink-3 sm:text-xl"
                   value={text.subject}
                   maxLength={200}
                   readOnly={busy}
@@ -428,7 +438,7 @@ function StudioEditor({
               <label className="block">
                 <span className="sr-only">Body</span>
                 <textarea
-                  className="editorial min-h-[19rem] w-full max-w-[65ch] resize-y bg-transparent py-3 leading-[1.6] sm:min-h-[21rem]"
+                  className="editorial min-h-[16rem] w-full max-w-[65ch] resize-y bg-transparent py-4 leading-[1.68] sm:min-h-[18.5rem]"
                   value={text.body}
                   maxLength={3000}
                   readOnly={busy}
@@ -486,13 +496,13 @@ function StudioEditor({
 
             <section
               aria-labelledby="preview-h"
-              className="mt-5 rounded-xl bg-paper p-4"
+              className="mt-5 border-t border-line pt-4"
             >
-              <h3 id="preview-h" className="eyebrow mb-3">
+              <h3 id="preview-h" className="eyebrow mb-2">
                 Preview with evidence marks
               </h3>
-              <p className="headline text-lg">{text.subject}</p>
-              <p className="editorial mt-3 max-w-[62ch] whitespace-pre-wrap break-words text-ink-2">
+              <p className="headline text-base text-ink">{text.subject}</p>
+              <p className="editorial mt-2 max-w-[62ch] whitespace-pre-wrap break-words text-sm text-ink-2">
                 <Highlighted
                   body={text.body}
                   claims={claims.map((claim) => claim.text)}
@@ -508,7 +518,7 @@ function StudioEditor({
           >
             <details
               ref={setEvidenceDisclosure}
-              className="workspace-panel studio-evidence"
+              className="workspace-panel studio-evidence !bg-paper/80 !shadow-none"
             >
               <summary
                 id="evidence-h"

@@ -11,11 +11,11 @@ CommonGround helps candidates find Indian startup founders whose work overlaps w
 ## For reviewers — 90-second walkthrough
 
 1. **Open the live application:** Visit [commonground-seven-puce.vercel.app](https://commonground-seven-puce.vercel.app/) or run locally (`npm ci && npm run dev`).
-2. **Select the synthetic sample:** Click **`Try a synthetic sample`** on the landing page to load **Aarav Kulkarni (Platform engineering)**—a clearly labelled synthetic early-career engineer with 9 confirmed facts (IIT Bombay CS, Flipkart internship, TypeScript/Playwright/OpenTelemetry projects, and Bengaluru/internship preferences).
-3. **Inspect strongly relevant founders:** Open top matches such as **Lalit Keshre (Groww)** for shared Flipkart work history, **Abhinav Asthana (Postman)** or **Neha Gupta (Keploy)** for API testing overlap, or **Nakul Aggarwal (BrowserStack)** for shared IIT Bombay education and Playwright testing alignment.
-4. **Review the draft & supporting evidence:** Click **`Draft introduction`** on Founder Profile to inspect how the draft expresses confirmed personal overlap alongside company sources and goal-aware **Recommended outreach path** guidance.
-5. **Edit & approve in Studio:** Modify any line in Email Studio, notice unverified edits drop line-level claim attribution automatically, save a revision (`#draft=<id>`), and inspect the `Reviewed` + owned-inbox checkboxes required before any `mailto:` handoff.
-6. **Check Outreach Tracker:** Visit Tracker to see saved revisions, filter controls, and explicit separation between local self-tests and manually recorded founder outcomes.
+2. **Navigate the five-stage workflow:** Move across **Workspace → Discover → Shortlist → Introductions → Tracker**, or open **Candidate profile** (and profile switching) from the sidebar/header identity control.
+3. **Select the synthetic sample:** Click **`Try a synthetic sample`** on the landing page (or switch inside Candidate profile) to load **Aarav Kulkarni (Platform engineering)**—a clearly labelled synthetic early-career engineer with 9 confirmed facts.
+4. **Inspect and shortlist relevant founders:** Open top matches in **Discover**, bookmark founders into **Shortlist** (saved per active profile in browser `localStorage`), and inspect sourced background facts plus goal-aware **Recommended outreach path** guidance on each Founder Profile.
+5. **Manage drafts & approve in Studio:** Write or edit drafts in Email Studio, manage saved drafts and approval states in **Introductions** (`/app/introductions/`), and inspect the `Reviewed` + owned-inbox checkboxes required before any `mailto:` handoff.
+6. **Track self-tests & outcomes:** Visit **Tracker** (`/app/tracker/`) to monitor local self-tests, handoff attempts, and manually recorded founder outcomes separately.
 
 ### Three core product decisions
 
@@ -40,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-For production static verification and local E2E testing:
+For production static verification and local E2E testing (`138` unit tests including `24` catalog checks, `51` Playwright E2E tests, and `13` static routes):
 
 ```sh
 npm run typecheck

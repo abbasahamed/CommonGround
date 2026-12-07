@@ -16,6 +16,7 @@ import {
 } from "../persistence/indexed-db";
 import { prepareSelfTest } from "../test-transport/mailto";
 import { sampleCandidates } from "../fixtures/candidates";
+import { clearShortlist } from "../persistence/bookmarks";
 import type { FounderDetail, WorkspaceAdapter } from "./workspace";
 
 const ready = <T>(data: T): AdapterState<T> => ({ state: "ready", data });
@@ -87,8 +88,15 @@ export function createLocalAdapter(dbName?: string): WorkspaceAdapter {
   const store = createPersistence(dbName);
   return {
     profile: {
-      delete: (id, revision) =>
-        readOrSave(() => store.deleteProfile(id, revision)),
+      delete: async (id, revision) => {
+        const result = await readOrSave(() =>
+          store.deleteProfile(id, revision),
+        );
+        if (result.state === "ready" && result.data) {
+          clearShortlist(id);
+        }
+        return result;
+      },
       get: (id) => {
         const sample = sampleCandidates.find((item) => item.id === id);
         return sample

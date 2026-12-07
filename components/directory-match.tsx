@@ -1,15 +1,8 @@
-import type { Recommendation } from "../src/domain/contracts";
+import type { MatchingFactor, Recommendation } from "../src/domain/contracts";
 import { factorLabel } from "./ui";
 
-export function DirectoryReason({ row }: { row: Recommendation }) {
-  const factor = row.factors.find(({ score }) => (score ?? 0) > 0);
-  if (!factor) return <span className="text-ink-3">No scored match</span>;
-
-  const matchSummary = factor.reason.match(
-    /^(Exact company product topic|Related company product work|Broad role-area alignment): (.+)\.$/,
-  );
-  const phrase = matchSummary?.[2] ?? factor.reason;
-  const summary = (phrase.charAt(0).toUpperCase() + phrase.slice(1))
+function normalizeTechCasing(value: string): string {
+  return value
     .replace(/\b(api|ml|ai|soc)\b/gi, (acronym) => acronym.toUpperCase())
     .replace(
       /\b(playwright|typescript|javascript|react|kubernetes|opentelemetry|postgresql|github)\b/gi,
@@ -27,10 +20,51 @@ export function DirectoryReason({ row }: { row: Recommendation }) {
     )
     .replace(/\bnext\.?\s*js\b/gi, "Next.js")
     .replace(/\bnode\.?\s*js\b/gi, "Node.js");
+}
+
+function pickPrimaryFactor(row: Recommendation): MatchingFactor | undefined {
+  const positive = row.factors.filter(({ score }) => (score ?? 0) > 0);
+  if (!positive.length) return undefined;
+  return (
+    positive.find((f) => f.factor === "background" && (f.score ?? 0) >= 0.5) ??
+    positive.find((f) => f.factor === "skills") ??
+    positive.find((f) => f.factor === "role") ??
+    positive[0]
+  );
+}
+
+export function humanMatchReason(row: Recommendation): string {
+  const factor = pickPrimaryFactor(row);
+  if (!factor)
+    return "No supported overlap established in current catalog records.";
+  return normalizeTechCasing(factor.reason);
+}
+
+export function DirectoryReason({ row }: { row: Recommendation }) {
+  const factor = pickPrimaryFactor(row);
+  if (!factor) return <span className="text-ink-3">No scored match</span>;
+
+  const matchSummary = factor.reason.match(
+    /^(Exact company product topic|Related company product work|Broad role-area alignment): (.+)\.$/,
+  );
+  const phrase = matchSummary?.[2] ?? factor.reason;
+  const summary = normalizeTechCasing(
+    phrase.charAt(0).toUpperCase() + phrase.slice(1),
+  );
+  const qualifierLabel =
+    factor.factor === "background"
+      ? "Shared background"
+      : (matchSummary?.[1] ??
+        (factor.factor === "skills" && (factor.score ?? 0) >= 1
+          ? "Strong supported overlap"
+          : (factor.score ?? 0) >= 0.5
+            ? "Related work"
+            : factorLabel[factor.factor]));
+
   return (
     <>
       <span className="block text-xs font-medium text-ink-3">
-        {matchSummary?.[1] ?? factorLabel[factor.factor]}
+        {qualifierLabel}
       </span>
       <span className="block text-[13px] leading-snug font-medium text-ink-2">
         {summary}

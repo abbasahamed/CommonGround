@@ -114,7 +114,11 @@ function upperFirst(text: string): string {
 }
 
 function rewriteConfirmedProject(summary: string): string {
-  const clean = applyTechnicalCasing(summary.trim().replace(/\.$/, ""));
+  const withoutStructuredMeta = summary
+    .trim()
+    .replace(/\s*\.\s*(?:Link):[^.]+\.?$/i, "")
+    .replace(/\.$/, "");
+  const clean = applyTechnicalCasing(withoutStructuredMeta);
   const currently = clean.match(
     /^Currently\s+(building|developing|implementing|designing|creating|maintaining|testing|training|automating|engineering|deploying|prototyping|architecting|working on)\b\s+(.+)$/i,
   );
@@ -142,10 +146,25 @@ function rewriteConfirmedProject(summary: string): string {
   return `In my own work, I focused on ${lowerFirst(clean)}.`;
 }
 
+function stripStructuredMeta(value: string): string {
+  return value
+    .replace(/\s+—\s+.+$/, "")
+    .replace(/\s+\((?:[^)]*(?:\d{4}|Present)[^)]*)\)$/i, "")
+    .trim();
+}
+
 function formatAcademicSubject(raw: string): string {
-  return applyTechnicalCasing(raw.trim())
+  const normalized = raw.trim().replace(/\s+—\s+/, " in ");
+  return applyTechnicalCasing(normalized)
     .split(/\s+/)
-    .map((word) => acronyms.get(word.toLowerCase()) ?? word.toLowerCase())
+    .map((word) => {
+      if (
+        /^(?:B|M)\.(?:Tech|E|Sc|S|A|Com)|Ph\.D\.?|BE|BTech|MTech$/i.test(word)
+      ) {
+        return word;
+      }
+      return acronyms.get(word.toLowerCase()) ?? word.toLowerCase();
+    })
     .join(" ");
 }
 
@@ -160,7 +179,7 @@ function formatSharedBackground(
   hasFounderEvidence: boolean,
 ): string {
   const clean = applyTechnicalCasing(
-    candidateSummary.trim().replace(/\.$/, ""),
+    stripStructuredMeta(candidateSummary.trim().replace(/\.$/, "")),
   );
   if (isEducation) {
     const studying = clean.match(/^Studying\s+(.+?)\s+at\s+(.+)$/i);
@@ -208,7 +227,7 @@ function formatSharedBackground(
 
 function formatStandaloneEmployer(candidateSummary: string): string {
   const clean = applyTechnicalCasing(
-    candidateSummary.trim().replace(/\.$/, ""),
+    stripStructuredMeta(candidateSummary.trim().replace(/\.$/, "")),
   );
   const atRole = clean.match(/^(.+?)\s+at\s+(.+)$/i);
   if (atRole) {
@@ -227,7 +246,7 @@ function formatStandaloneEducation(
   candidateSummary: string,
 ): string | undefined {
   const clean = applyTechnicalCasing(
-    candidateSummary.trim().replace(/\.$/, ""),
+    stripStructuredMeta(candidateSummary.trim().replace(/\.$/, "")),
   );
   const studying = clean.match(/^Studying\s+(.+?)\s+at\s+(.+)$/i);
   if (studying) {

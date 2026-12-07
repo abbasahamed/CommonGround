@@ -19,6 +19,10 @@ test("workspace adapts across no-profile, incomplete-profile, and ranked active 
   // Create an incomplete personal profile (display name + unconfirmed CV/manual fact, 0 ranked matches)
   await page.goto(`${app}/app/profile/`);
   await page
+    .locator("#section-preferences")
+    .getByRole("button", { name: "Edit preferences" })
+    .click();
+  await page
     .getByRole("textbox", { name: /Display name/ })
     .fill("Incomplete Tester");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
@@ -38,8 +42,9 @@ test("workspace adapts across no-profile, incomplete-profile, and ranked active 
 
   // Select synthetic sample -> Workspace shows real ranked recommendations
   await page.goto(`${app}/app/profile/`);
+  await page.locator("button[data-profile-switcher]:visible").first().click();
   await page
-    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
+    .getByRole("menuitemradio", { name: /Platform engineering/i })
     .click();
   await page.goto(`${app}/app/`);
   const rec = page.getByRole("region", { name: "Recommended founders" });
@@ -53,8 +58,9 @@ test("workspace and tracker show multiple real saved drafts, filters, outcomes, 
   page,
 }) => {
   await page.goto(`${app}/app/profile/`);
+  await page.locator("button[data-profile-switcher]:visible").first().click();
   await page
-    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
+    .getByRole("menuitemradio", { name: /Platform engineering/i })
     .click();
 
   // Save two drafts for two different founders
@@ -129,8 +135,9 @@ test("studio preserves filter context back to founder and discovery, and enforce
   page,
 }) => {
   await page.goto(`${app}/app/profile/`);
+  await page.locator("button[data-profile-switcher]:visible").first().click();
   await page
-    .getByRole("radio", { name: /Sample: .*Platform engineering/ })
+    .getByRole("menuitemradio", { name: /Platform engineering/i })
     .click();
 
   await page.goto(
@@ -159,13 +166,15 @@ test("studio preserves filter context back to founder and discovery, and enforce
   await expect(page.getByRole("searchbox")).toHaveValue("Facets");
 });
 
-test("all seven routes render with zero horizontal overflow across desktop and mobile viewports", async ({
+test("all nine routes render with zero horizontal overflow across desktop and mobile viewports", async ({
   page,
 }) => {
   const routes = [
     "/",
     "/app/",
     "/app/discover/",
+    "/app/shortlist/",
+    "/app/introductions/",
     "/app/founder/?id=awais-ahmed",
     "/app/studio/?id=awais-ahmed",
     "/app/profile/",
@@ -175,10 +184,12 @@ test("all seven routes render with zero horizontal overflow across desktop and m
     { width: 1440, height: 900 },
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
+    { width: 320, height: 700 },
   ];
 
   await page.goto(`${app}/app/profile/`);
-  await page.getByRole("radio", { name: "Sample: Applied ML" }).click();
+  await page.locator("button[data-profile-switcher]:visible").first().click();
+  await page.getByRole("menuitemradio", { name: /Applied ML/i }).click();
 
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);

@@ -10,7 +10,14 @@ import type {
   Draft,
   OutreachEvent,
 } from "../../src/domain/contracts";
-import { ErrorNotice, Loading, Notice, Status } from "../ui";
+import {
+  ErrorNotice,
+  Loading,
+  Monogram,
+  Notice,
+  OverlapMotif,
+  Status,
+} from "../ui";
 import { companyFor, founderFor, useAdapter, workspace } from "../workspace";
 
 const kindCopy: Record<
@@ -43,9 +50,9 @@ const kindCopy: Record<
 type Filter = "all" | "drafts" | "tests" | "outcomes";
 const filters: [Filter, string][] = [
   ["all", "All"],
-  ["drafts", "Drafts"],
   ["tests", "Self-tests"],
   ["outcomes", "Outcomes"],
+  ["drafts", "Drafts"],
 ];
 
 function selfTestStatus(founderEvents: OutreachEvent[]): string {
@@ -177,7 +184,11 @@ export function TrackerScreen() {
         </div>
       )}
       {events.state === "empty" && (
-        <div className="mt-8">
+        <div className="mt-8 rounded-[1.5rem] bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-3">
+            <OverlapMotif size={18} tone="muted" />
+            Outreach activity
+          </div>
           <Notice
             title="No activity yet"
             action={
@@ -194,34 +205,42 @@ export function TrackerScreen() {
 
       {all.length > 0 && (
         <>
-          {/* Summary counts + search/filter toolbar */}
+          {/* Open-canvas summary + CampusOne segmented controls */}
           <section
             aria-label="Tracker controls"
-            className="workspace-panel mt-5 space-y-3"
+            className="mt-4 flex flex-col gap-3 border-b border-line pb-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{latestByFounder.size}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {latestByFounder.size}
+                  </strong>{" "}
                   {latestByFounder.size === 1 ? "founder" : "founders"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{savedDraftCount}</strong> saved{" "}
-                  {savedDraftCount === 1 ? "draft" : "drafts"}
+                  <strong className="font-semibold text-ink">
+                    {savedDraftCount}
+                  </strong>{" "}
+                  saved {savedDraftCount === 1 ? "draft" : "drafts"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{selfTestCount}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {selfTestCount}
+                  </strong>{" "}
                   {selfTestCount === 1 ? "self-test" : "self-tests"}
                 </span>
                 <span className="num whitespace-nowrap">
-                  <strong className="text-ink">{outcomeCount}</strong>{" "}
+                  <strong className="font-semibold text-ink">
+                    {outcomeCount}
+                  </strong>{" "}
                   {outcomeCount === 1 ? "outcome" : "outcomes"}
                 </span>
               </div>
               <div
                 role="radiogroup"
                 aria-label="Filter events"
-                className="flex flex-wrap gap-1"
+                className="inline-flex flex-wrap gap-1 rounded-[0.875rem] bg-sunk p-[3px]"
               >
                 {filters.map(([value, label]) => (
                   <button
@@ -237,7 +256,11 @@ export function TrackerScreen() {
                         { scroll: false },
                       )
                     }
-                    className={`min-h-11 min-w-11 rounded-lg px-3 text-[13px] font-semibold ${filter === value ? "bg-accent-soft text-accent" : "text-ink-3 hover:text-ink"}`}
+                    className={`min-h-10 min-w-11 rounded-[0.6875rem] px-3 text-[13px] font-medium transition-all ${
+                      filter === value
+                        ? "bg-surface text-ink shadow-[0_1px_3px_oklch(0_0_0/0.1),0_0_0_0.5px_oklch(0_0_0/0.04)]"
+                        : "text-ink-2 hover:text-ink"
+                    }`}
                   >
                     {label}
                   </button>
@@ -277,14 +300,22 @@ export function TrackerScreen() {
             aria-labelledby="founders-h"
             className="workspace-panel mt-5"
           >
-            <div className="flex items-baseline justify-between border-b border-line pb-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
               <h2 id="founders-h" className="headline text-lg">
                 By founder
               </h2>
-              <p className="num text-xs text-ink-3">
-                {shownFounders.length} of {latestByFounder.size}{" "}
-                {latestByFounder.size === 1 ? "founder" : "founders"}
-              </p>
+              <div className="flex items-baseline gap-4">
+                <Link
+                  href="/app/introductions/"
+                  className="text-xs font-semibold text-accent hover:underline"
+                >
+                  Open introductions
+                </Link>
+                <p className="num text-xs text-ink-3">
+                  {shownFounders.length} of {latestByFounder.size}{" "}
+                  {latestByFounder.size === 1 ? "founder" : "founders"}
+                </p>
+              </div>
             </div>
             {shownFounders.length ? (
               <ul className="rule-list">
@@ -301,45 +332,62 @@ export function TrackerScreen() {
                   return (
                     <li
                       key={event.founderId}
-                      className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(13rem,16rem)_auto] lg:items-center lg:gap-5"
+                      className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(13rem,16rem)_auto] lg:items-center lg:gap-5"
                     >
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-baseline gap-x-2">
-                          <Link
-                            href={`/app/founder/?id=${event.founderId}`}
-                            prefetch={false}
-                            className="headline inline-flex min-h-11 items-center text-lg hover:text-accent hover:underline sm:min-h-9"
-                          >
-                            {founder?.name ?? event.founderId}
-                          </Link>
-                          <span className="text-sm text-ink-2">
-                            {company?.name ?? "Removed from catalog"}
-                          </span>
-                        </p>
-                        {draft && (
-                          <p className="mt-1 truncate text-sm text-ink-2">
-                            {draft.subject}
+                      <div className="flex min-w-0 items-start gap-3">
+                        <Monogram
+                          name={founder?.name ?? event.founderId}
+                          size={34}
+                        />
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-baseline gap-x-2">
+                            <Link
+                              href={`/app/founder/?id=${event.founderId}`}
+                              prefetch={false}
+                              className="headline inline-flex min-h-11 items-center text-lg hover:text-accent hover:underline sm:min-h-9"
+                            >
+                              {founder?.name ?? event.founderId}
+                            </Link>
+                            <span className="text-sm text-ink-2">
+                              {company?.name ?? "Removed from catalog"}
+                            </span>
                           </p>
-                        )}
-                        <p className="num mt-1 text-xs text-ink-3">
-                          {draft ? (
-                            <>
-                              Draft rev {draft.revision} (
-                              {draft.origin === "user_edited"
-                                ? "edited by you"
-                                : "template"}
-                              ) · saved{" "}
-                              <span className="whitespace-nowrap">
-                                {formatTime(draft.updatedAt)}
-                              </span>
-                            </>
-                          ) : (
-                            `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`
+                          {draft && (
+                            <p className="mt-0.5 truncate text-sm text-ink-2">
+                              {draft.subject}
+                            </p>
                           )}
-                        </p>
+                          <p className="num mt-0.5 text-xs text-ink-3">
+                            {draft ? (
+                              <>
+                                Draft rev {draft.revision} (
+                                {draft.origin === "user_edited"
+                                  ? "edited by you"
+                                  : "template"}
+                                ) · saved{" "}
+                                <span className="whitespace-nowrap">
+                                  {formatTime(draft.updatedAt)}
+                                </span>
+                              </>
+                            ) : (
+                              `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`
+                            )}
+                          </p>
+                        </div>
                       </div>
                       <div className="space-y-1 text-sm">
-                        <p className="font-semibold text-ink">
+                        <p className="flex items-center gap-1.5 font-semibold text-ink">
+                          <span
+                            aria-hidden
+                            className={`size-2 shrink-0 rounded-full ${
+                              outcome?.kind === "outcome_recorded"
+                                ? "bg-ink"
+                                : testSummary.includes("confirmed") ||
+                                    testSummary.includes("Captured")
+                                  ? "bg-accent"
+                                  : "bg-line-strong"
+                            }`}
+                          />
                           {outcome?.kind === "outcome_recorded"
                             ? outcome.outcome
                             : "No contact recorded"}

@@ -1,10 +1,4 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  Compass,
-  FileCheck2,
-  PenLine,
-} from "lucide-react";
+import { ArrowRight, Compass, FileCheck2, PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -67,6 +61,7 @@ const preview: PreviewFounder[] = rankFounders(catalog, sampleCandidates[0])
       name: founder.name,
       role: founder.role,
       company: company.name,
+      founderBg: founderBg[0]?.summary ?? founderRole?.summary,
       source: source?.url
         ? { summary: source.summary, url: source.url }
         : undefined,
@@ -85,6 +80,12 @@ export default function Page() {
       </a>
       <main id="main" tabIndex={-1}>
         <div className="marketing-stage">
+          <div className="sky-clouds" aria-hidden="true">
+            <span className="sky-cloud sky-cloud-a" />
+            <span className="sky-cloud sky-cloud-b" />
+            <span className="sky-cloud sky-cloud-c" />
+            <span className="sky-cloud sky-cloud-d" />
+          </div>
           <header className="marketing-wrap product-header">
             <Wordmark />
             <nav className="marketing-links" aria-label="On this page">
@@ -109,15 +110,15 @@ export default function Page() {
                 Find founders <em>worth writing to.</em>
               </h1>
               <p className="product-description">
-                Find where your work overlaps with {catalog.founders.length}{" "}
-                Indian startup founders. Turn that common ground into a personal
-                introduction backed by public sources.
+                Match your background with {catalog.founders.length} Indian
+                startup founders and prepare personal introductions grounded in
+                public sources.
               </p>
               <div className="product-actions">
                 <SampleEntry />
-                <a href="#showcase" className="btn btn-secondary">
-                  Try the demo <ArrowDown aria-hidden size={16} />
-                </a>
+                <Link href="/app/profile/" className="btn btn-secondary">
+                  Get started <ArrowRight aria-hidden size={16} />
+                </Link>
               </div>
             </div>
             <div className="product-preview-frame">

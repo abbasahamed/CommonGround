@@ -14,6 +14,7 @@ import type {
   Evidence,
   Recommendation,
 } from "../../src/domain/contracts";
+import { BookmarkButton } from "../bookmarks";
 import {
   ErrorNotice,
   EvidenceItem,
@@ -22,6 +23,7 @@ import {
   Loading,
   Monogram,
   Notice,
+  OverlapMotif,
   SourceLink,
 } from "../ui";
 import {
@@ -258,8 +260,13 @@ export function FounderScreen() {
           </div>
         </div>
         <div className="flex flex-col items-start gap-2.5 lg:items-end">
-          {profileState.state === "loading" ? (
-            <>
+          <div className="flex flex-wrap items-center gap-2">
+            <BookmarkButton
+              founderId={founder.id}
+              founderName={founder.name}
+              variant="pill"
+            />
+            {profileState.state === "loading" ? (
               <button
                 type="button"
                 disabled
@@ -267,24 +274,14 @@ export function FounderScreen() {
               >
                 Checking profile…
               </button>
-              <p className="text-xs text-ink-3">
-                Checking active profile before drafting.
-              </p>
-            </>
-          ) : profile ? (
-            <>
+            ) : profile ? (
               <Link
                 href={`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`}
                 className="btn btn-primary h-12 px-5 text-[15px]"
               >
                 <PenLine aria-hidden className="size-4" /> Draft introduction
               </Link>
-              <p className="text-xs text-ink-3">
-                Review sources below, then tailor a draft.
-              </p>
-            </>
-          ) : (
-            <>
+            ) : (
               <Link
                 href={`/app/profile/?next=${encodeURIComponent(`/app/studio/?id=${founder.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`)}`}
                 className="btn btn-primary h-12 px-5 text-[15px]"
@@ -292,14 +289,105 @@ export function FounderScreen() {
                 <PenLine aria-hidden className="size-4" /> Set up profile to
                 draft
               </Link>
-              <p className="max-w-xs text-xs text-ink-2 lg:text-right">
-                Drafts only cite confirmed candidate facts. Select a sample or
-                save your profile first.
-              </p>
-            </>
+            )}
+          </div>
+          {profileState.state === "loading" && (
+            <p className="text-xs text-ink-3">
+              Checking active profile before drafting.
+            </p>
+          )}
+          {profileState.state !== "loading" && !profile && (
+            <p className="max-w-xs text-xs text-ink-2 lg:text-right">
+              Drafts only cite confirmed candidate facts. Select a sample or
+              save your profile first.
+            </p>
           )}
         </div>
       </header>
+
+      {profile && (
+        <section
+          aria-labelledby="common-ground-h"
+          className="workspace-panel mt-5 grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)_minmax(0,0.8fr)] md:items-center"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Monogram
+              name={profile.displayName.replace("Synthetic candidate · ", "")}
+              size={40}
+            />
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-3">
+                Your profile{isSample(profile) ? " · sample" : ""}
+              </p>
+              <p className="truncate text-sm font-semibold text-ink">
+                {profile.displayName.replace("Synthetic candidate · ", "")}
+              </p>
+            </div>
+          </div>
+
+          <div className="min-w-0 border-y border-line py-3 md:border-x md:border-y-0 md:px-5 md:py-1">
+            <div className="flex items-center gap-2">
+              <OverlapMotif
+                size={18}
+                tone={
+                  row && row.factors.some((f) => (f.score ?? 0) > 0)
+                    ? "default"
+                    : "muted"
+                }
+              />
+              <h2
+                id="common-ground-h"
+                className="text-xs font-semibold tracking-[-0.01em] text-ink"
+              >
+                Common ground
+              </h2>
+            </div>
+            {row && row.factors.some((f) => (f.score ?? 0) > 0) ? (
+              <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                {row.factors
+                  .filter((f) => (f.score ?? 0) > 0)
+                  .map((f) => (
+                    <li
+                      key={f.factor}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-medium ${
+                        f.factor === "background"
+                          ? "bg-accent-soft text-accent-strong ring-1 ring-accent/20"
+                          : "bg-paper text-ink-2 ring-1 ring-line"
+                      }`}
+                    >
+                      {f.factor === "background"
+                        ? "Shared background"
+                        : f.factor === "skills"
+                          ? "Company topic overlap"
+                          : f.factor === "role"
+                            ? "Company role alignment"
+                            : f.factor === "industry"
+                              ? "Shared sector"
+                              : "Shared city"}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-3">
+                No shared background or product overlap established from public
+                catalog records.
+              </p>
+            )}
+          </div>
+
+          <div className="flex min-w-0 items-center gap-3 md:justify-end md:text-right">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-3">
+                {company.name}
+              </p>
+              <p className="truncate text-sm font-semibold text-ink">
+                {founder.name}
+              </p>
+            </div>
+            <Monogram name={founder.name} size={40} />
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <div className="space-y-5">
@@ -309,7 +397,10 @@ export function FounderScreen() {
                 <h2 id="match-h" className="headline text-lg mb-2">
                   Match explanation
                 </h2>
-                <p className="text-sm text-ink-2">
+                <p
+                  className="text-sm text-ink-2"
+                  title="Fit describes how well available facts match. Coverage shows how much evidence could be compared."
+                >
                   {profileState.state === "loading" ? (
                     "Checking active profile…"
                   ) : profile ? (
@@ -318,32 +409,27 @@ export function FounderScreen() {
                       {isSample(profile) && (
                         <span className="text-mark"> (synthetic)</span>
                       )}
-                      .
                     </>
                   ) : profileState.state === "error" ? (
                     "Active profile could not be loaded."
                   ) : (
-                    "No profile selected, so nothing is scored."
+                    "No profile selected."
                   )}
-                </p>
-                <p className="mt-1.5 text-xs text-ink-3">
-                  Fit describes how well the available facts match. Coverage
-                  describes how much evidence we could actually compare.
                 </p>
                 {row && row.fit !== null && (
                   <p
-                    className={`mt-1.5 text-xs ${row.coverage < 0.5 ? "text-mark" : "text-ink-2"}`}
+                    className={`mt-1 text-xs ${row.coverage < 0.5 ? "text-mark" : "text-ink-3"}`}
                   >
                     Supported score:{" "}
-                    <strong>
+                    <strong className="num text-ink">
                       {Math.round(row.fit * row.coverage)} / 100 pts
                     </strong>{" "}
-                    ({Math.round(row.fit)} fit across{" "}
-                    {Math.round(row.coverage * 100)}% evidence coverage
+                    ({Math.round(row.fit)} fit ·{" "}
+                    {Math.round(row.coverage * 100)}% coverage
                     {row.coverage < 0.5
-                      ? " — limited evidence does not establish hiring odds"
+                      ? " · limited evidence, not hiring odds"
                       : ""}
-                    ).
+                    )
                   </p>
                 )}
               </div>
@@ -439,11 +525,23 @@ export function FounderScreen() {
                 </div>
               )}
             </dl>
-            <ul className="rule-list mt-6 border-t border-line">
-              {companyFacts.map((fact) => (
+            <ul className="rule-list mt-5 border-t border-line">
+              {companyFacts.slice(0, 3).map((fact) => (
                 <EvidenceItem key={fact.id} fact={fact} />
               ))}
             </ul>
+            {companyFacts.length > 3 && (
+              <details className="border-t border-line pt-2.5 text-xs">
+                <summary className="cursor-pointer font-medium text-accent hover:underline">
+                  Show {companyFacts.length - 3} more public sources
+                </summary>
+                <ul className="rule-list mt-1">
+                  {companyFacts.slice(3).map((fact) => (
+                    <EvidenceItem key={fact.id} fact={fact} />
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
 
           <section aria-labelledby="bg-h" className="workspace-panel">

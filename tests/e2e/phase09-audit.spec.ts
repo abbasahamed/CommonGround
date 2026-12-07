@@ -8,7 +8,7 @@ test("switching profiles in another tab preserves an open draft's identity and h
   context,
 }) => {
   await page.goto(app);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   await expect(
     page.getByRole("region", { name: "Ranked for you" }),
   ).toBeVisible();
@@ -18,9 +18,12 @@ test("switching profiles in another tab preserves an open draft's identity and h
   await body.fill("Synthetic draft from the platform profile.");
   const other = await context.newPage();
   await other.goto(`${app}/app/profile/`);
-  const applied = other.getByRole("radio", { name: "Sample: Applied ML" });
+  await other.locator("button[data-profile-switcher]:visible").first().click();
+  const applied = other.getByRole("menuitemradio", { name: /Applied ML/i });
   await applied.click();
-  await expect(applied).toBeChecked();
+  await expect(
+    other.getByRole("heading", { name: /Applied ML/i }),
+  ).toBeVisible();
   await expect(
     page.getByText("Draft from another profile", { exact: false }),
   ).toBeVisible();
@@ -96,6 +99,7 @@ test("resume text stays local and oversized extracted text is rejected", async (
     "audit@example.test",
     "<b>inert fixture</b>",
   ]);
+  await page.getByText(/Inspect extracted text/).click();
   const extracted = page.getByRole("textbox", { name: /Extracted text/ });
   await expect(extracted).toHaveValue(new RegExp(marker));
   await expect(
