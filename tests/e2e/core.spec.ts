@@ -54,12 +54,12 @@ test("personal PDF to ranked founder, reviewed local delivery, manual outcome an
   await expect(page).toHaveURL(/\/app\//);
   await page.goto(`${app}/app/profile/`);
   await page.locator("input[type=file]").setInputFiles(pdf(demoResume));
-  await page
-    .getByRole("button", { name: "Use suggested name: Asha Fixture" })
-    .click();
-  await page
-    .getByRole("button", { name: /Add \d+ suggestions for review/ })
-    .click();
+  await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
+    "Asha Fixture",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Resume imported" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Confirm Computer vision" }).click();
   await page
     .locator("#section-education")
@@ -473,12 +473,14 @@ test("browser imports a second layout and describes blank and protected PDFs", a
       "API contract testing | TS",
     ]),
   );
+  await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
+    "Ravi Synthetic",
+  );
   await expect(
-    page.getByRole("button", { name: "Use suggested name: Ravi Synthetic" }),
+    page.getByRole("heading", { name: "Resume imported" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Add 3 suggestions for review" }),
-  ).toBeVisible();
+  await expect(page.getByText("2 skills detected")).toBeVisible();
+  await expect(page.getByText("1 education entry detected")).toBeVisible();
   await file.setInputFiles(pdf([]));
   await expect(page.getByText(/No text was found/)).toBeVisible();
   const { encryptedPdfFixture } = await import("../fixtures/pdf");

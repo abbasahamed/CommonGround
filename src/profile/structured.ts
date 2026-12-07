@@ -29,12 +29,18 @@ const baseIndustries = [
   "Enterprise Software",
 ];
 
-export const INDUSTRY_OPTIONS = [
-  ...new Set([
-    ...baseIndustries,
-    ...catalog.companies.flatMap((company) => company.industries),
-  ]),
-].sort((a, b) => a.localeCompare(b));
+const industryMap = new Map<string, string>();
+for (const item of [
+  ...baseIndustries,
+  ...catalog.companies.flatMap((company) => company.industries),
+]) {
+  const key = item.trim().toLowerCase();
+  if (key && !industryMap.has(key)) industryMap.set(key, item.trim());
+}
+
+export const INDUSTRY_OPTIONS = [...industryMap.values()].sort((a, b) =>
+  a.localeCompare(b),
+);
 
 const baseCities = [
   "Chennai",
@@ -60,10 +66,15 @@ const curatedSkillCasing = new Map<string, string>([
   ["python", "Python"],
   ["c++", "C++"],
   ["c#", "C#"],
+  ["f#", "F#"],
   ["typescript", "TypeScript"],
   ["ts", "TypeScript"],
   ["javascript", "JavaScript"],
   ["js", "JavaScript"],
+  ["html", "HTML"],
+  ["html5", "HTML"],
+  ["css", "CSS"],
+  ["css3", "CSS"],
   ["react", "React"],
   ["reactjs", "React"],
   ["react.js", "React"],
@@ -71,22 +82,41 @@ const curatedSkillCasing = new Map<string, string>([
   ["nextjs", "Next.js"],
   ["node.js", "Node.js"],
   ["nodejs", "Node.js"],
+  ["express", "Express.js"],
+  ["express.js", "Express.js"],
+  ["expressjs", "Express.js"],
+  ["fastapi", "FastAPI"],
   ["docker", "Docker"],
   ["kubernetes", "Kubernetes"],
   ["k8s", "Kubernetes"],
+  ["aws", "AWS"],
+  ["gcp", "GCP"],
+  ["azure", "Azure"],
+  ["vercel", "Vercel"],
   ["git", "Git"],
   ["github", "GitHub"],
   ["playwright", "Playwright"],
+  ["vitest", "Vitest"],
+  ["vite", "Vite"],
+  ["figma", "Figma"],
+  ["vs code", "VS Code"],
+  ["vscode", "VS Code"],
   ["opentelemetry", "OpenTelemetry"],
   ["otel", "OpenTelemetry"],
   ["postgresql", "PostgreSQL"],
   ["postgres", "PostgreSQL"],
+  ["mongodb", "MongoDB"],
+  ["redis", "Redis"],
   ["sql", "SQL"],
+  ["java", "Java"],
   ["go", "Go"],
+  ["golang", "Go"],
   ["rust", "Rust"],
   ["terraform", "Terraform"],
   ["pytorch", "PyTorch"],
   ["tensorflow", "TensorFlow"],
+  ["scikit-learn", "scikit-learn"],
+  ["sklearn", "scikit-learn"],
   ["rag", "RAG"],
   ["llm", "LLMs"],
   ["llms", "LLMs"],
@@ -98,6 +128,7 @@ const curatedSkillCasing = new Map<string, string>([
   ["api testing", "API testing"],
   ["api development", "API development"],
   ["rest api", "REST API"],
+  ["rest apis", "REST APIs"],
   ["application security", "Application security"],
   ["appsec", "AppSec"],
   ["cloud deployment", "Cloud deployment"],
@@ -113,6 +144,7 @@ const curatedSkillCasing = new Map<string, string>([
   ["tailwindcss", "Tailwind CSS"],
   ["tailwind css", "Tailwind CSS"],
   ["graphql", "GraphQL"],
+  ["openfreemap", "OpenFreeMap"],
 ]);
 
 const baseSkills = [

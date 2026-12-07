@@ -19,7 +19,10 @@ import {
   type CandidateProfile,
   type Evidence,
 } from "../../src/domain/contracts";
-import { suggestResume, type ResumeFact } from "../../src/resume/suggest";
+import {
+  parseResumeDocument,
+  type ResumeDocumentResult,
+} from "../../src/resume/suggest";
 import {
   ACTIVE_PROFILE,
   PROFILE_CHANGE,
@@ -38,6 +41,7 @@ import {
   ResumeImportSection,
   SectionCard,
   type EvidenceRow,
+  type ResumeImportSummary,
 } from "../profile-editors";
 import {
   CITY_OPTIONS,
@@ -353,8 +357,13 @@ export function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [statusMessage, setStatusMessage] = useState<string>();
-  const [suggestions, setSuggestions] = useState<ResumeFact[]>([]);
-  const [suggestedName, setSuggestedName] = useState<string>();
+  const [importSummary, setImportSummary] = useState<ResumeImportSummary>();
+  const [importedBatch, setImportedBatch] = useState<{
+    skills: Set<string>;
+    interests: Set<string>;
+    rowIds: Set<string>;
+    autoFilledName?: string;
+  }>();
   const [extractedText, setExtractedText] = useState<string>();
   const [resumeError, setResumeError] = useState<string>();
   const [readingResume, setReadingResume] = useState(false);
@@ -445,8 +454,8 @@ export function ProfileScreen() {
     window.dispatchEvent(new Event(PROFILE_CHANGE));
     setError(undefined);
     setStatusMessage(undefined);
-    setSuggestions([]);
-    setSuggestedName(undefined);
+    setImportSummary(undefined);
+    setImportedBatch(undefined);
     setExtractedText(undefined);
     setResumeError(undefined);
     setBulkAcknowledge(false);
@@ -473,10 +482,132 @@ export function ProfileScreen() {
     }
   }
 
+  function applyParsedResume(doc: ResumeDocumentResult, rawText: string) {
+    if (readOnly) return;
+
+    const noUsableFacts = doc.facts.length === 0 && !doc.displayName;
+    const nowSuffix = Date.now().toString(36);
+    const addedSkills = new Set<string>();
+    const addedInterests = new Set<string>();
+    const addedRowIds = new Set<string>();
+    let autoFilledName: string | undefined;
+    let conflictingName: string | undefined;
+
+    let nextDisplayName = form.displayName;
+    if (doc.displayName) {
+      if (!form.displayName.trim()) {
+        nextDisplayName = doc.displayName.summary;
+        autoFilledName = doc.displayName.summary;
+      } else if (
+        form.displayName.trim().toLowerCase() !==
+        doc.displayName.summary.toLowerCase()
+      ) {
+        conflictingName = doc.displayName.summary;
+      }
+    }
+
+    let nextPendingSkills = [...form.pendingSkills];
+    let nextPendingInterests = [...form.pendingInterests];
+    const nextProjects = [...form.projects];
+    const nextExperience = [...form.experience];
+    const nextEducation = [...form.education];
+
+    doc.facts.forEach((fact, idx) => {
+      if (fact.group === "skills") {
+        const formatted = formatSkillLabel(fact.summary);
+        const inConfirmed = form.confirmedSkills.some(
+          (s) => s.toLowerCase() === formatted.toLowerCase(),
+        );
+        if (!inConfirmed) {
+          const added = addUniqueChip(
+            nextPendingSkills,
+            formatted,
+            formatSkillLabel,
+          );
+          nextPendingSkills = added.items;
+          if (added.status === "added" && added.value) {
+            addedSkills.add(added.value);
+          }
+        }
+        return;
+      }
+
+      if (fact.group === "interests") {
+        const inConfirmed = form.confirmedInterests.some(
+          (s) => s.toLowerCase() === fact.summary.trim().toLowerCase(),
+        );
+        if (!inConfirmed) {
+          const added = addUniqueChip(nextPendingInterests, fact.summary);
+          nextPendingInterests = added.items;
+          if (added.status === "added" && added.value) {
+            addedInterests.add(added.value);
+          }
+        }
+        return;
+      }
+
+      const bucket =
+        fact.group === "projects"
+          ? nextProjects
+          : fact.group === "employers"
+            ? nextExperience
+            : nextEducation;
+      const duplicate = bucket.some(
+        (row) =>
+          row.summary.trim().toLowerCase() ===
+          fact.summary.trim().toLowerCase(),
+      );
+      if (!duplicate) {
+        const rowId = `cv-${fact.group}-${nowSuffix}-${idx}`;
+        addedRowIds.add(rowId);
+        bucket.push({
+          id: rowId,
+          summary: fact.summary.trim(),
+          origin: "cv",
+          quality: "pending",
+          locator: fact.locator || "Extracted from CV",
+        });
+      }
+    });
+
+    setForm({
+      ...form,
+      displayName: nextDisplayName,
+      pendingSkills: nextPendingSkills,
+      pendingInterests: nextPendingInterests,
+      projects: nextProjects,
+      experience: nextExperience,
+      education: nextEducation,
+    });
+
+    setExtractedText(rawText);
+    setImportedBatch({
+      skills: addedSkills,
+      interests: addedInterests,
+      rowIds: addedRowIds,
+      autoFilledName,
+    });
+    setImportSummary({
+      counts: doc.counts,
+      autoFilledName,
+      conflictingName,
+      summaryContext: doc.summaryContext,
+      suggestedRoles: doc.suggestedRoles,
+      suggestedIndustries: doc.suggestedIndustries,
+      noUsableFacts,
+    });
+    setBulkAcknowledge(false);
+    setStatusMessage(
+      noUsableFacts
+        ? "Text extracted from resume, but no structured sections matched automatically."
+        : "Resume imported into the sections below as pending review.",
+    );
+  }
+
   async function handleResumeFile(file: File) {
     setResumeError(undefined);
-    setSuggestions([]);
-    setSuggestedName(undefined);
+    setImportSummary(undefined);
+    setImportedBatch(undefined);
     setExtractedText(undefined);
     setReadingResume(true);
     try {
@@ -486,15 +617,8 @@ export function ProfileScreen() {
           setResumeError("That text file is empty.");
           return;
         }
-        const res = suggestResume([text]);
-        setExtractedText(text);
-        setSuggestions(res.facts);
-        setSuggestedName(res.displayName?.summary);
-        if (res.facts.length === 0 && !res.displayName) {
-          setResumeError(
-            "No structured profile items could be parsed from that file.",
-          );
-        }
+        const doc = parseResumeDocument([text]);
+        applyParsedResume(doc, text);
         return;
       }
 
@@ -504,9 +628,9 @@ export function ProfileScreen() {
         return;
       }
       if (result.state === "ready") {
-        setExtractedText(result.data.text);
-        setSuggestions(result.data.suggestions.facts);
-        setSuggestedName(result.data.suggestions.displayName?.summary);
+        const doc =
+          result.data.insights ?? parseResumeDocument([result.data.text]);
+        applyParsedResume(doc, result.data.text);
       }
     } catch (err) {
       setResumeError(err instanceof Error ? err.message : String(err));
@@ -515,85 +639,80 @@ export function ProfileScreen() {
     }
   }
 
-  function addSuggestedFacts(selected: ResumeFact[]) {
-    if (readOnly || selected.length === 0) return;
-
+  function discardImportedSuggestions() {
+    if (readOnly) return;
     setForm((prev) => {
-      let nextPendingSkills = [...prev.pendingSkills];
-      let nextPendingInterests = [...prev.pendingInterests];
-      const nextProjects = [...prev.projects];
-      const nextExperience = [...prev.experience];
-      const nextEducation = [...prev.education];
+      if (!importedBatch) {
+        return {
+          ...prev,
+          pendingSkills: [],
+          pendingInterests: [],
+          projects: prev.projects.filter(
+            (r) => !(r.origin === "cv" && r.quality === "pending"),
+          ),
+          experience: prev.experience.filter(
+            (r) => !(r.origin === "cv" && r.quality === "pending"),
+          ),
+          education: prev.education.filter(
+            (r) => !(r.origin === "cv" && r.quality === "pending"),
+          ),
+        };
+      }
 
-      const nowSuffix = Date.now().toString(36);
-
-      selected.forEach((fact, idx) => {
-        if (fact.group === "skills") {
-          const formatted = formatSkillLabel(fact.summary);
-          const alreadyConfirmed = prev.confirmedSkills.some(
-            (s) => s.toLowerCase() === formatted.toLowerCase(),
-          );
-          if (!alreadyConfirmed) {
-            nextPendingSkills = addUniqueChip(
-              nextPendingSkills,
-              formatted,
-              formatSkillLabel,
-            ).items;
-          }
-          return;
-        }
-
-        if (fact.group === "interests") {
-          const alreadyConfirmed = prev.confirmedInterests.some(
-            (s) => s.toLowerCase() === fact.summary.trim().toLowerCase(),
-          );
-          if (!alreadyConfirmed) {
-            nextPendingInterests = addUniqueChip(
-              nextPendingInterests,
-              fact.summary,
-            ).items;
-          }
-          return;
-        }
-
-        const bucket =
-          fact.group === "projects"
-            ? nextProjects
-            : fact.group === "employers"
-              ? nextExperience
-              : nextEducation;
-        const duplicate = bucket.some(
-          (row) =>
-            row.summary.trim().toLowerCase() ===
-            fact.summary.trim().toLowerCase(),
-        );
-        if (!duplicate) {
-          bucket.push({
-            id: `cv-${fact.group}-${nowSuffix}-${idx}`,
-            summary: fact.summary.trim(),
-            origin: "cv",
-            quality: "pending",
-            locator: fact.locator || "Extracted from CV",
-          });
-        }
-      });
+      const nextName =
+        importedBatch.autoFilledName &&
+        prev.displayName.trim() === importedBatch.autoFilledName
+          ? ""
+          : prev.displayName;
 
       return {
         ...prev,
-        pendingSkills: nextPendingSkills,
-        pendingInterests: nextPendingInterests,
-        projects: nextProjects,
-        experience: nextExperience,
-        education: nextEducation,
+        displayName: nextName,
+        pendingSkills: prev.pendingSkills.filter(
+          (s) => !importedBatch.skills.has(s),
+        ),
+        pendingInterests: prev.pendingInterests.filter(
+          (i) => !importedBatch.interests.has(i),
+        ),
+        projects: prev.projects.filter(
+          (r) => !(importedBatch.rowIds.has(r.id) && r.quality === "pending"),
+        ),
+        experience: prev.experience.filter(
+          (r) => !(importedBatch.rowIds.has(r.id) && r.quality === "pending"),
+        ),
+        education: prev.education.filter(
+          (r) => !(importedBatch.rowIds.has(r.id) && r.quality === "pending"),
+        ),
       };
     });
-
-    setSuggestions([]);
+    setImportSummary(undefined);
+    setImportedBatch(undefined);
     setExtractedText(undefined);
-    setBulkAcknowledge(false);
     setStatusMessage(
-      `Added ${selected.length} extracted items as pending review. Confirm the items you want included in founder outreach.`,
+      "Discarded imported suggestions without modifying confirmed profile details.",
     );
+  }
+
+  function editPendingSkill(oldItem: string, nextItem: string) {
+    const formatted = formatSkillLabel(nextItem);
+    if (!formatted) return;
+    setForm((prev) => ({
+      ...prev,
+      pendingSkills: prev.pendingSkills.map((item) =>
+        item === oldItem ? formatted : item,
+      ),
+    }));
+  }
+
+  function editPendingInterest(oldItem: string, nextItem: string) {
+    const clean = nextItem.trim();
+    if (!clean) return;
+    setForm((prev) => ({
+      ...prev,
+      pendingInterests: prev.pendingInterests.map((item) =>
+        item === oldItem ? clean : item,
+      ),
+    }));
   }
 
   function confirmSkill(skill: string) {
@@ -799,8 +918,8 @@ export function ProfileScreen() {
       const cleared = emptyForm();
       setForm(cleared);
       setBaselineSnapshot(serializeForm(cleared));
-      setSuggestions([]);
-      setSuggestedName(undefined);
+      setImportSummary(undefined);
+      setImportedBatch(undefined);
       setExtractedText(undefined);
       writeLocal(ACTIVE_PROFILE, PERSONAL_ID);
       window.dispatchEvent(new Event(PROFILE_CHANGE));
@@ -939,8 +1058,8 @@ export function ProfileScreen() {
           )}
           {statusMessage && <Notice title={statusMessage} />}
 
-          {/* Pending Resume Review Banner */}
-          {!readOnly && totalPending > 0 && (
+          {/* Pending Resume Review Banner (only shown for persisted pending items when import summary isn't open) */}
+          {!readOnly && !importSummary && totalPending > 0 && (
             <section
               aria-label="Pending extracted evidence review"
               className="rounded-2xl border border-dashed border-mark/50 bg-paper p-4"
@@ -983,22 +1102,76 @@ export function ProfileScreen() {
           {/* Resume import */}
           <ResumeImportSection
             disabled={readOnly}
-            suggestedName={suggestedName}
-            suggestions={suggestions}
+            currentDisplayName={form.displayName}
+            importSummary={importSummary}
+            pendingCount={totalPending}
+            selectedRoles={form.roles}
+            selectedIndustries={form.industries}
             rawText={extractedText}
             error={resumeError}
             reading={readingResume}
             onFile={handleResumeFile}
-            onApplyName={(name) => {
-              setForm((prev) => ({ ...prev, displayName: name }));
-              setSuggestedName(undefined);
+            onResolveConflictingName={(accept) => {
+              if (accept && importSummary?.conflictingName) {
+                setForm((prev) => ({
+                  ...prev,
+                  displayName: importSummary.conflictingName!,
+                }));
+              }
+              setImportSummary((prev) =>
+                prev ? { ...prev, conflictingName: undefined } : undefined,
+              );
             }}
-            onAddSelected={addSuggestedFacts}
-            onDismissAll={() => {
-              setSuggestions([]);
-              setSuggestedName(undefined);
-              setExtractedText(undefined);
-              setResumeError(undefined);
+            onAddSuggestedRole={(role) =>
+              setForm((prev) => ({
+                ...prev,
+                roles: addUniqueChip(prev.roles, role).items,
+              }))
+            }
+            onAddSuggestedIndustry={(ind) =>
+              setForm((prev) => ({
+                ...prev,
+                industries: addUniqueChip(prev.industries, ind).items,
+              }))
+            }
+            onDiscardImport={discardImportedSuggestions}
+            onConfirmAllPending={() => {
+              setForm((prev) => {
+                let nextSkills = [...prev.confirmedSkills];
+                for (const s of prev.pendingSkills) {
+                  nextSkills = addUniqueChip(
+                    nextSkills,
+                    s,
+                    formatSkillLabel,
+                  ).items;
+                }
+                let nextInterests = [...prev.confirmedInterests];
+                for (const i of prev.pendingInterests) {
+                  nextInterests = addUniqueChip(nextInterests, i).items;
+                }
+                return {
+                  ...prev,
+                  confirmedSkills: nextSkills,
+                  pendingSkills: [],
+                  confirmedInterests: nextInterests,
+                  pendingInterests: [],
+                  projects: prev.projects.map((r) => ({
+                    ...r,
+                    quality: "confirmed",
+                  })),
+                  experience: prev.experience.map((r) => ({
+                    ...r,
+                    quality: "confirmed",
+                  })),
+                  education: prev.education.map((r) => ({
+                    ...r,
+                    quality: "confirmed",
+                  })),
+                };
+              });
+              setStatusMessage(
+                "Confirmed all reviewed resume items. Remember to save your profile to persist changes.",
+              );
             }}
           />
 
@@ -1160,6 +1333,7 @@ export function ProfileScreen() {
               items={form.pendingSkills}
               disabled={readOnly}
               onConfirm={confirmSkill}
+              onEdit={editPendingSkill}
               onDismiss={dismissPendingSkill}
               onConfirmAll={confirmAllPendingSkills}
             />
@@ -1223,6 +1397,7 @@ export function ProfileScreen() {
               items={form.pendingInterests}
               disabled={readOnly}
               onConfirm={confirmInterest}
+              onEdit={editPendingInterest}
               onDismiss={dismissPendingInterest}
             />
           </SectionCard>

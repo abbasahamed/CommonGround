@@ -96,6 +96,7 @@ test("resume text stays local and oversized extracted text is rejected", async (
     "audit@example.test",
     "<b>inert fixture</b>",
   ]);
+  await page.getByText(/Inspect extracted text/).click();
   const extracted = page.getByRole("textbox", { name: /Extracted text/ });
   await expect(extracted).toHaveValue(new RegExp(marker));
   await expect(

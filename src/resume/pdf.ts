@@ -1,11 +1,16 @@
 import type { TextContent } from "pdfjs-dist/types/src/display/api";
-import { suggestResume } from "./suggest";
+import {
+  parseResumeDocument,
+  suggestResume,
+  type ResumeDocumentResult,
+} from "./suggest";
 
 export type ResumeImport = {
   text: string;
   pageCount: number;
   nextStep: "manual_review";
   suggestions: ReturnType<typeof suggestResume>;
+  insights?: ResumeDocumentResult;
 };
 
 export class ResumeImportError extends Error {
@@ -61,7 +66,14 @@ export async function importResume(file: File): Promise<ResumeImport> {
       const reader = page
         .streamTextContent()
         .getReader() as ReadableStreamDefaultReader<TextContent>;
-      const parts: string[] = [];
+      const rawItems: {
+        str: string;
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+        hasEOL: boolean;
+      }[] = [];
       try {
         for (;;) {
           const chunk = await reader.read();
@@ -75,11 +87,58 @@ export async function importResume(file: File): Promise<ResumeImport> {
                 "This PDF contains too much text. Use a shorter CV or enter facts manually.",
               );
             }
-            parts.push(item.str + (item.hasEOL ? "\n" : " "));
+            const t = Array.isArray(item.transform) ? item.transform : [];
+            const x = typeof t[4] === "number" ? t[4] : 0;
+            const y = typeof t[5] === "number" ? t[5] : 0;
+            const scaleY = typeof t[3] === "number" ? Math.abs(t[3]) : 0;
+            const h = item.height > 0 ? item.height : scaleY > 0 ? scaleY : 10;
+            const w = typeof item.width === "number" ? item.width : 0;
+            rawItems.push({
+              str: item.str,
+              x,
+              y,
+              w,
+              h,
+              hasEOL: Boolean(item.hasEOL),
+            });
           }
         }
       } finally {
         reader.releaseLock();
+      }
+      const parts: string[] = [];
+      let prev:
+        { x: number; y: number; w: number; h: number; str: string } | undefined;
+      let pendingEOL = false;
+      for (const cur of rawItems) {
+        if (!cur.str.trim()) {
+          if (cur.hasEOL) pendingEOL = true;
+          else if (cur.str && parts.length > 0 && !pendingEOL) {
+            parts.push(" ");
+          }
+          continue;
+        }
+        if (prev) {
+          const lineH = Math.max(Math.min(prev.h, cur.h), 1);
+          const tol = Math.max(lineH * 0.45, 0.4);
+          const yDiff = Math.abs(cur.y - prev.y);
+          if (pendingEOL || yDiff > tol) {
+            const paraGap =
+              prev.y - cur.y > lineH * 1.7 ||
+              cur.y - prev.y > Math.max(lineH * 2.5, 24);
+            parts.push(paraGap && parts.length > 0 ? "\n\n" : "\n");
+          } else {
+            const xGap = cur.x - (prev.x + prev.w);
+            if (xGap > Math.max(cur.h * 2.2, 16)) {
+              parts.push("  ");
+            } else if (xGap > Math.max(cur.h * 0.12, 0.8)) {
+              parts.push(" ");
+            }
+          }
+        }
+        parts.push(cur.str);
+        prev = { x: cur.x, y: cur.y, w: cur.w, h: cur.h, str: cur.str };
+        pendingEOL = cur.hasEOL;
       }
       pages.push(parts.join("").trim());
     }
@@ -89,11 +148,16 @@ export async function importResume(file: File): Promise<ResumeImport> {
         "unsupported",
         "No text was found. Enter your profile manually.",
       );
+    const insights = parseResumeDocument(pages);
     return {
       text,
       pageCount: pdf.numPages,
       nextStep: "manual_review",
-      suggestions: suggestResume(pages),
+      suggestions: {
+        displayName: insights.displayName,
+        facts: insights.facts,
+      },
+      insights,
     };
   } catch (error) {
     if (error instanceof ResumeImportError) throw error;

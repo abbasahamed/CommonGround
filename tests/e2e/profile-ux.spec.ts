@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { syntheticResumePdf } from "../fixtures/pdf";
 
 const app = "http://127.0.0.1:4400";
+const pdfFile = (lines: string[]) => ({
+  name: "synthetic-student-resume.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from(syntheticResumePdf(lines)),
+});
 
 test.describe("Candidate Profile UX correction & second-year student flow", () => {
   test("supports multi-select roles, duplicate prevention, keyboard nav, structured editors, and clean save state", async ({
@@ -270,4 +276,198 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       expect(overlaps).toBe(false);
     });
   }
+
+  test("autofills multi-section resume directly, stays local-only, protects existing saved facts, and grounds discovery/drafts", async ({
+    page,
+  }) => {
+    const requests: { url: string; method: string; body: string | null }[] = [];
+    page.on("request", (req) => {
+      requests.push({
+        url: req.url(),
+        method: req.method(),
+        body: req.postData(),
+      });
+    });
+
+    await page.goto(`${app}/app/profile/`);
+    await page.getByRole("textbox", { name: "Display name" }).waitFor();
+
+    const marker = "SyntheticSignalResumeToken";
+    await page
+      .locator("input[type=file]")
+      .setInputFiles(
+        pdfFile([
+          "Ananya Iyer",
+          "Chennai, India | ananya@example.test | +91 98765 43210",
+          "PROFESSIONAL SUMMARY",
+          "Undergraduate CS student targeting Frontend Engineering",
+          `internships in Developer Tools. (${marker})`,
+          "TECHNICAL SKILLS",
+          "Languages: Python, C++, TypeScript, JavaScript",
+          "Frontend: React, Next.js, Tailwind CSS",
+          "Backend: Node.js, REST APIs",
+          "Cloud & DevOps: Docker, Git, Linux",
+          "PERSONAL PROJECTS",
+          "SIGNAL - Cellular Infrastructure Explorer",
+          "Next.js, TypeScript, OpenFreeMap",
+          "- Built an interactive cellular infrastructure exploration platform.",
+          "- Implemented network comparison and diagnostic workflows.",
+          "GitHub: https://github.com/example/signal",
+          "EXPERIENCE",
+          "No prior work experience",
+          "EDUCATION",
+          "SRM Institute of Science and Technology",
+          "B.Tech Computer Science and Engineering",
+          "Specialization: Cloud Computing",
+          "2025-2029",
+          "INTERESTS",
+          "Cloud Computing, Blockchain buzzwords",
+        ]),
+      );
+
+    // 1. Direct autofill of name, summary counts, pending skills/projects/education, neutral empty experience
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Ananya Iyer");
+    await expect(
+      page.getByRole("heading", { name: "Resume imported" }),
+    ).toBeVisible();
+    await expect(page.getByText("12 skills detected")).toBeVisible();
+    await expect(page.getByText("1 project detected")).toBeVisible();
+    await expect(page.getByText("1 education entry detected")).toBeVisible();
+    await expect(
+      page.getByText("No employment entries detected"),
+    ).toBeVisible();
+
+    // Collapsed raw extracted text disclosure by default
+    await expect(
+      page.getByRole("textbox", { name: /Extracted text/ }),
+    ).toBeHidden();
+
+    // Confirm zero auto-confirmation (still 0 confirmed)
+    await expect(page.getByText("0 confirmed", { exact: true })).toBeVisible();
+
+    // 2. Edit a pending skill, dismiss an unwanted suggestion, edit a project, add manual skill & target preferences
+    await page.getByRole("button", { name: "Edit Docker" }).click();
+    await page
+      .getByRole("textbox", { name: "Edit Docker" })
+      .fill("Docker Compose");
+    await page.getByRole("button", { name: "Save Docker" }).click();
+    await page.getByRole("button", { name: "Confirm Docker Compose" }).click();
+    await expect(
+      page.getByRole("button", { name: "Remove Docker Compose" }),
+    ).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Dismiss Blockchain buzzwords" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Confirm Blockchain buzzwords" }),
+    ).toHaveCount(0);
+
+    await page
+      .getByRole("button", {
+        name: "Edit SIGNAL - Cellular Infrastructure Explorer",
+      })
+      .click();
+    await page
+      .getByLabel("Outcome (optional)")
+      .fill("Verified offline tile rendering across test corridors");
+    await page.getByRole("button", { name: "Save project" }).click();
+
+    const skillsBox = page.getByRole("combobox", { name: "Confirmed skills" });
+    await skillsBox.fill("Playwright");
+    await skillsBox.press("Enter");
+
+    // Apply optional suggested role/industry hints from resume summary
+    await page.getByRole("button", { name: "Role: Frontend Engineer" }).click();
+    await page.getByRole("button", { name: "Sector: Developer Tools" }).click();
+
+    // Confirm all reviewed remaining imported facts via explicit checkbox + single action
+    await page
+      .getByRole("checkbox", { name: "I reviewed all imported facts" })
+      .check();
+    await page
+      .getByRole("button", { name: "Confirm all reviewed facts" })
+      .click();
+
+    // 3. Save profile & verify persistence on reload
+    await page
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await expect(page.getByText(/Saved revision 0/)).toBeVisible();
+
+    await page.reload();
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Ananya Iyer");
+    await expect(
+      page.getByRole("button", { name: "Remove C++" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Remove Playwright" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "SIGNAL - Cellular Infrastructure Explorer",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "SRM Institute of Science and Technology",
+      }),
+    ).toBeVisible();
+
+    // 4. Existing profile protection: uploading second resume asks before overwriting name & discard preserves confirmed data
+    await page
+      .locator("input[type=file]")
+      .setInputFiles(pdfFile(["Ravi Kumar", "SKILLS", "GraphQL"]));
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Ananya Iyer");
+    await expect(
+      page.getByRole("button", { name: "Use Ravi Kumar" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Confirm GraphQL" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Discard imported suggestions" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Confirm GraphQL" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Ananya Iyer");
+    await expect(
+      page.getByRole("button", { name: "Remove Playwright" }),
+    ).toBeVisible();
+
+    // 5. Discovery + Founder + Draft grounding check
+    await page.getByRole("link", { name: "Open discovery" }).click();
+    const rankedSection = page.getByRole("region", { name: "Ranked for you" });
+    await expect(rankedSection).toBeVisible();
+    await rankedSection.getByRole("link").first().click();
+    await page.getByRole("link", { name: /draft/i }).first().click();
+    const draftBody = await page
+      .getByRole("textbox", { name: "Body" })
+      .inputValue();
+    expect(draftBody.length).toBeGreaterThan(80);
+    expect(draftBody).not.toContain("2025-2029");
+    expect(draftBody).not.toContain("2025–2029");
+    expect(draftBody).not.toContain("https://github.com/example/signal");
+    expect(draftBody).not.toContain("Outcome:");
+
+    // 6. Verify strictly zero external requests or candidate marker transmission
+    expect(
+      requests.filter(
+        (r) =>
+          !["GET", "HEAD"].includes(r.method) ||
+          new URL(r.url).origin !== app ||
+          r.url.includes(marker) ||
+          r.body?.includes(marker),
+      ),
+    ).toEqual([]);
+  });
 });

@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { Evidence } from "../src/domain/contracts";
-import type { ResumeFact } from "../src/resume/suggest";
+import type { ResumeGroup } from "../src/resume/suggest";
 import { Monogram } from "./ui";
 import {
   formatEducationSummary,
@@ -37,15 +37,14 @@ export type EvidenceRow = {
   locator?: string;
 };
 
-const groupMeta: Record<
-  ResumeFact["group"],
-  { label: string; plural: string }
-> = {
-  skills: { label: "Skill", plural: "Skills" },
-  projects: { label: "Project", plural: "Projects" },
-  employers: { label: "Experience", plural: "Experience" },
-  education: { label: "Education", plural: "Education" },
-  interests: { label: "Interest", plural: "Interests" },
+export type ResumeImportSummary = {
+  counts: Record<ResumeGroup, number>;
+  autoFilledName?: string;
+  conflictingName?: string;
+  summaryContext?: string;
+  suggestedRoles: string[];
+  suggestedIndustries: string[];
+  noUsableFacts?: boolean;
 };
 
 function ProvenancePill({
@@ -1395,66 +1394,65 @@ function EducationEditorForm({
   );
 }
 
+function pluralLabel(count: number, singular: string, plural: string): string {
+  return count === 0
+    ? `No ${plural} detected`
+    : `${count} ${count === 1 ? singular : plural} detected`;
+}
+
 export function ResumeImportSection({
   disabled,
-  suggestedName,
-  suggestions,
+  currentDisplayName,
+  importSummary,
+  pendingCount,
+  selectedRoles,
+  selectedIndustries,
   error,
   reading,
   onFile,
-  onApplyName,
-  onAddSelected,
-  onDismissAll,
+  onResolveConflictingName,
+  onAddSuggestedRole,
+  onAddSuggestedIndustry,
+  onDiscardImport,
+  onConfirmAllPending,
   rawText,
 }: {
   disabled: boolean;
-  suggestedName?: string;
-  suggestions: ResumeFact[];
+  currentDisplayName: string;
+  importSummary?: ResumeImportSummary;
+  pendingCount: number;
+  selectedRoles: string[];
+  selectedIndustries: string[];
   error?: string;
   reading: boolean;
   onFile: (file: File) => void;
-  onApplyName: (name: string) => void;
-  onAddSelected: (selected: ResumeFact[]) => void;
-  onDismissAll: () => void;
+  onResolveConflictingName: (accept: boolean) => void;
+  onAddSuggestedRole: (role: string) => void;
+  onAddSuggestedIndustry: (industry: string) => void;
+  onDiscardImport: () => void;
+  onConfirmAllPending: () => void;
   rawText?: string;
 }) {
-  const [excludedIndices, setExcludedIndices] = useState<Set<number>>(
-    () => new Set(),
-  );
+  const [reviewedAll, setReviewedAll] = useState(false);
 
-  function toggleIndex(index: number) {
-    setExcludedIndices((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  }
-
-  const includedFacts = suggestions.filter(
-    (_, idx) => !excludedIndices.has(idx),
-  );
-  const grouped = (
-    ["skills", "projects", "employers", "education", "interests"] as const
-  ).map((group) => ({
-    group,
-    label: groupMeta[group].plural,
-    items: suggestions
-      .map((fact, index) => ({ fact, index }))
-      .filter((entry) => entry.fact.group === group),
-  }));
-
-  const countSummary = grouped
-    .filter((g) => g.items.length > 0)
-    .map((g) => `${g.items.length} ${g.label.toLowerCase()}`)
-    .join(" · ");
+  const firstPopulatedHref = importSummary
+    ? importSummary.counts.skills > 0
+      ? "#section-skills"
+      : importSummary.counts.projects > 0
+        ? "#section-projects"
+        : importSummary.counts.employers > 0
+          ? "#section-experience"
+          : importSummary.counts.education > 0
+            ? "#section-education"
+            : "#section-preferences"
+    : "#section-skills";
 
   return (
     <SectionCard
       id="section-resume"
       eyebrow="CV / Resume import"
-      title="Extract structured suggestions in browser memory"
-      description="Parsed locally in your browser — raw resume files are never saved, uploaded, or stored in IndexedDB. Suggested items stay pending until you review and confirm them."
+      title="Autofill profile sections locally"
+      description="Parsed locally in your browser — raw resume files are never saved, uploaded, or stored in IndexedDB. Imported skills, projects, experience, and education populate directly below as pending review."
       icon={<Sparkles aria-hidden className="size-4 text-accent" />}
       action={
         <label
@@ -1470,7 +1468,7 @@ export function ResumeImportSection({
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
-                setExcludedIndices(new Set());
+                setReviewedAll(false);
                 onFile(file);
               }
               event.currentTarget.value = "";
@@ -1489,111 +1487,215 @@ export function ResumeImportSection({
         </p>
       )}
 
-      {suggestions.length === 0 && !suggestedName ? (
+      {!importSummary ? (
         <p className="text-xs text-ink-3">
-          Optional shortcut: drop in a PDF or plain-text resume, trim noisy
-          lines, and pull verified skills, projects, and education directly into
+          Upload a text-based PDF or TXT resume to populate your name, technical
+          skills, project cards, education, and work history automatically for
           review.
         </p>
       ) : (
         <div className="space-y-4 rounded-xl border border-line bg-paper p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-ink">
-                Extraction summary:{" "}
-                <span className="font-normal text-ink-2">
-                  {countSummary || "Name detected"}
-                </span>
-              </p>
-              <p className="mt-0.5 text-xs text-ink-3">
-                Uncheck any line you want to skip before adding suggestions to
-                your profile.
+              <h3 className="text-sm font-semibold text-ink">
+                Resume imported
+              </h3>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {importSummary.noUsableFacts
+                  ? "Text was extracted, but no structured sections matched automatically. Inspect raw text below or enter your background manually."
+                  : "Review the populated sections below before saving."}
               </p>
             </div>
             <button
               type="button"
-              onClick={onDismissAll}
-              className="btn btn-ghost min-h-8 px-2 text-xs text-ink-3"
+              onClick={() => {
+                setReviewedAll(false);
+                onDiscardImport();
+              }}
+              className="btn btn-ghost min-h-9 px-2.5 text-xs text-danger hover:bg-danger-soft"
             >
-              Discard extract
+              Discard imported suggestions
             </button>
           </div>
 
-          {suggestedName && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
-              <span className="text-xs text-ink-2">
-                Detected candidate name:{" "}
-                <strong className="text-ink">{suggestedName}</strong>
+          <ul
+            aria-label="Imported counts"
+            className="grid gap-1.5 text-xs text-ink-2 sm:grid-cols-2"
+          >
+            {importSummary.autoFilledName && (
+              <li>
+                Display name auto-filled:{" "}
+                <strong className="text-ink">
+                  {importSummary.autoFilledName}
+                </strong>
+              </li>
+            )}
+            <li>
+              {pluralLabel(importSummary.counts.skills, "skill", "skills")}
+            </li>
+            <li>
+              {pluralLabel(
+                importSummary.counts.projects,
+                "project",
+                "projects",
+              )}
+            </li>
+            <li>
+              {pluralLabel(
+                importSummary.counts.education,
+                "education entry",
+                "education entries",
+              )}
+            </li>
+            <li>
+              {pluralLabel(
+                importSummary.counts.employers,
+                "employment entry",
+                "employment entries",
+              )}
+            </li>
+            {importSummary.counts.interests > 0 && (
+              <li>
+                {pluralLabel(
+                  importSummary.counts.interests,
+                  "interest",
+                  "interests",
+                )}
+              </li>
+            )}
+          </ul>
+
+          {importSummary.conflictingName && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-mark/40 bg-surface px-3 py-2.5 text-xs">
+              <span className="text-ink-2">
+                Resume lists name{" "}
+                <strong className="text-ink">
+                  {importSummary.conflictingName}
+                </strong>{" "}
+                (current profile is{" "}
+                <strong className="text-ink">{currentDisplayName}</strong>).
+                Replace display name?
               </span>
-              <button
-                type="button"
-                onClick={() => onApplyName(suggestedName)}
-                className="btn btn-secondary min-h-9 px-3 text-xs"
-              >
-                Use suggested name: {suggestedName}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onResolveConflictingName(true)}
+                  className="btn btn-secondary min-h-8 px-2.5 text-xs"
+                >
+                  Use {importSummary.conflictingName}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onResolveConflictingName(false)}
+                  className="btn btn-ghost min-h-8 px-2.5 text-xs"
+                >
+                  Keep current
+                </button>
+              </div>
             </div>
           )}
 
-          {grouped
-            .filter((g) => g.items.length > 0)
-            .map((g) => (
-              <div key={g.group}>
-                <h3 className="text-xs font-semibold text-ink-3">
-                  {g.label} ({g.items.length})
-                </h3>
-                <ul className="mt-1.5 space-y-1.5">
-                  {g.items.map(({ fact, index }) => {
-                    const checked = !excludedIndices.has(index);
-                    return (
-                      <li key={`${fact.group}-${fact.summary}-${index}`}>
-                        <label className="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs hover:border-line-strong/70">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleIndex(index)}
-                            className="mt-0.5 size-4 accent-[var(--accent)]"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span className="font-medium text-ink">
-                              {fact.summary}
-                            </span>
-                            <span className="mt-0.5 block text-[11px] text-ink-3">
-                              {fact.locator}
-                            </span>
-                          </div>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-
-          {suggestions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-              <p className="text-xs text-ink-2">
-                Selected items enter as <strong>pending review</strong> and will
-                not be used in founder drafts until confirmed.
+          {importSummary.summaryContext && (
+            <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-2">
+              <p className="font-semibold text-ink-3">
+                Resume summary (transient review context)
               </p>
+              <p className="mt-0.5 leading-relaxed">
+                {importSummary.summaryContext}
+              </p>
+            </div>
+          )}
+
+          {(importSummary.suggestedRoles.length > 0 ||
+            importSummary.suggestedIndustries.length > 0) && (
+            <div className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs">
+              <p className="font-semibold text-ink-3">
+                Optional targeting suggestions from resume statement (click to
+                apply)
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {importSummary.suggestedRoles
+                  .filter(
+                    (role) =>
+                      !selectedRoles.some(
+                        (r) => r.toLowerCase() === role.toLowerCase(),
+                      ),
+                  )
+                  .map((role) => (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => onAddSuggestedRole(role)}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong/60 bg-paper px-2.5 font-medium text-ink hover:border-accent hover:text-accent"
+                    >
+                      <Plus aria-hidden className="size-3" />
+                      Role: {role}
+                    </button>
+                  ))}
+                {importSummary.suggestedIndustries
+                  .filter(
+                    (ind) =>
+                      !selectedIndustries.some(
+                        (i) => i.toLowerCase() === ind.toLowerCase(),
+                      ),
+                  )
+                  .map((ind) => (
+                    <button
+                      key={ind}
+                      type="button"
+                      onClick={() => onAddSuggestedIndustry(ind)}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong/60 bg-paper px-2.5 font-medium text-ink hover:border-accent hover:text-accent"
+                    >
+                      <Plus aria-hidden className="size-3" />
+                      Sector: {ind}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={firstPopulatedHref}
+                className="btn btn-secondary min-h-9 px-3 text-xs"
+              >
+                Review imported information
+              </a>
+              {pendingCount > 0 && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
+                  <input
+                    type="checkbox"
+                    checked={reviewedAll}
+                    onChange={(e) => setReviewedAll(e.target.checked)}
+                    className="size-4 accent-[var(--accent)]"
+                  />
+                  I reviewed all imported facts
+                </label>
+              )}
+            </div>
+
+            {pendingCount > 0 && (
               <button
                 type="button"
-                disabled={includedFacts.length === 0}
+                disabled={!reviewedAll}
                 onClick={() => {
-                  onAddSelected(includedFacts);
-                  setExcludedIndices(new Set());
+                  onConfirmAllPending();
+                  setReviewedAll(false);
                 }}
                 className="btn btn-primary min-h-10 px-4 text-xs sm:text-sm"
               >
-                Add {includedFacts.length} suggestions for review
+                <Check aria-hidden className="size-3.5" />
+                Confirm all reviewed facts
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           {rawText && (
-            <details open className="border-t border-line pt-2.5 text-xs">
+            <details className="border-t border-line pt-2.5 text-xs">
               <summary className="cursor-pointer font-medium text-ink-3 hover:text-ink">
-                Inspect extracted text (kept in memory only)
+                Inspect extracted text (optional diagnostic · kept in memory
+                only)
               </summary>
               <textarea
                 aria-label="Extracted text"

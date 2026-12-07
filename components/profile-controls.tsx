@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Edit3, Plus, X } from "lucide-react";
 import { addUniqueChip } from "../src/profile/structured";
 
 type SearchableMultiSelectProps = {
@@ -409,6 +409,7 @@ type PendingChipTrayProps = {
   categoryLabel: string;
   items: string[];
   onConfirm: (item: string) => void;
+  onEdit?: (oldItem: string, nextItem: string) => void;
   onDismiss: (item: string) => void;
   onConfirmAll?: () => void;
   disabled?: boolean;
@@ -418,11 +419,24 @@ export function PendingChipTray({
   categoryLabel,
   items,
   onConfirm,
+  onEdit,
   onDismiss,
   onConfirmAll,
   disabled = false,
 }: PendingChipTrayProps) {
+  const [editingItem, setEditingItem] = useState<string | null>(null);
+  const [draftText, setDraftText] = useState("");
+
   if (items.length === 0) return null;
+
+  function commitEdit(original: string) {
+    const clean = draftText.trim();
+    if (clean && onEdit) {
+      onEdit(original, clean);
+    }
+    setEditingItem(null);
+    setDraftText("");
+  }
 
   return (
     <div className="mt-3 rounded-xl border border-dashed border-line-strong/80 bg-paper p-3">
@@ -442,38 +456,96 @@ export function PendingChipTray({
         )}
       </div>
       <p className="mt-0.5 text-xs text-ink-3">
-        Pending items stay excluded from founder emails until you confirm them.
+        Pending items stay excluded from founder emails until you review and
+        confirm them.
       </p>
       <ul className="mt-2.5 flex flex-wrap gap-2">
-        {items.map((item) => (
-          <li
-            key={item}
-            className="inline-flex items-center gap-1 rounded-full border border-line-strong/60 bg-surface py-1 pl-3 pr-1 text-xs text-ink"
-          >
-            <span className="font-medium">{item}</span>
-            {!disabled && (
-              <>
+        {items.map((item) => {
+          if (editingItem === item) {
+            return (
+              <li
+                key={item}
+                className="inline-flex items-center gap-1 rounded-full border border-accent bg-surface py-1 pl-2.5 pr-1 text-xs"
+              >
+                <input
+                  type="text"
+                  aria-label={`Edit ${item}`}
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commitEdit(item);
+                    } else if (e.key === "Escape") {
+                      setEditingItem(null);
+                    }
+                  }}
+                  className="w-28 bg-transparent text-xs text-ink focus:outline-none"
+                  autoFocus
+                />
                 <button
                   type="button"
-                  onClick={() => onConfirm(item)}
-                  aria-label={`Confirm ${item}`}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-soft px-2 font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-ink"
+                  onClick={() => commitEdit(item)}
+                  aria-label={`Save ${item}`}
+                  className="inline-flex min-h-8 items-center rounded-full bg-accent px-2 font-semibold text-accent-ink"
                 >
-                  <Check aria-hidden className="size-3" />
-                  Confirm
+                  Save
                 </button>
                 <button
                   type="button"
-                  onClick={() => onDismiss(item)}
-                  aria-label={`Dismiss ${item}`}
-                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-sunk hover:text-ink"
+                  onClick={() => setEditingItem(null)}
+                  aria-label={`Cancel editing ${item}`}
+                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 hover:bg-sunk"
                 >
                   <X aria-hidden className="size-3.5" />
                 </button>
-              </>
-            )}
-          </li>
-        ))}
+              </li>
+            );
+          }
+
+          return (
+            <li
+              key={item}
+              className="inline-flex items-center gap-1 rounded-full border border-line-strong/60 bg-surface py-1 pl-3 pr-1 text-xs text-ink"
+            >
+              <span className="font-medium">{item}</span>
+              {!disabled && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onConfirm(item)}
+                    aria-label={`Confirm ${item}`}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-soft px-2 font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-ink"
+                  >
+                    <Check aria-hidden className="size-3" />
+                    Confirm
+                  </button>
+                  {onEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingItem(item);
+                        setDraftText(item);
+                      }}
+                      aria-label={`Edit ${item}`}
+                      className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-sunk hover:text-ink"
+                    >
+                      <Edit3 aria-hidden className="size-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onDismiss(item)}
+                    aria-label={`Dismiss ${item}`}
+                    className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-sunk hover:text-ink"
+                  >
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
