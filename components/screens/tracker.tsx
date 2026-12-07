@@ -10,7 +10,14 @@ import type {
   Draft,
   OutreachEvent,
 } from "../../src/domain/contracts";
-import { ErrorNotice, Loading, Notice, Status } from "../ui";
+import {
+  ErrorNotice,
+  Loading,
+  Monogram,
+  Notice,
+  OverlapMotif,
+  Status,
+} from "../ui";
 import { companyFor, founderFor, useAdapter, workspace } from "../workspace";
 
 const kindCopy: Record<
@@ -177,7 +184,11 @@ export function TrackerScreen() {
         </div>
       )}
       {events.state === "empty" && (
-        <div className="mt-8">
+        <div className="mt-8 rounded-[1.5rem] bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-3">
+            <OverlapMotif size={18} tone="muted" />
+            Outreach activity
+          </div>
           <Notice
             title="No activity yet"
             action={
@@ -313,45 +324,62 @@ export function TrackerScreen() {
                   return (
                     <li
                       key={event.founderId}
-                      className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(13rem,16rem)_auto] lg:items-center lg:gap-5"
+                      className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(13rem,16rem)_auto] lg:items-center lg:gap-5"
                     >
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-baseline gap-x-2">
-                          <Link
-                            href={`/app/founder/?id=${event.founderId}`}
-                            prefetch={false}
-                            className="headline inline-flex min-h-11 items-center text-lg hover:text-accent hover:underline sm:min-h-9"
-                          >
-                            {founder?.name ?? event.founderId}
-                          </Link>
-                          <span className="text-sm text-ink-2">
-                            {company?.name ?? "Removed from catalog"}
-                          </span>
-                        </p>
-                        {draft && (
-                          <p className="mt-1 truncate text-sm text-ink-2">
-                            {draft.subject}
+                      <div className="flex min-w-0 items-start gap-3">
+                        <Monogram
+                          name={founder?.name ?? event.founderId}
+                          size={34}
+                        />
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-baseline gap-x-2">
+                            <Link
+                              href={`/app/founder/?id=${event.founderId}`}
+                              prefetch={false}
+                              className="headline inline-flex min-h-11 items-center text-lg hover:text-accent hover:underline sm:min-h-9"
+                            >
+                              {founder?.name ?? event.founderId}
+                            </Link>
+                            <span className="text-sm text-ink-2">
+                              {company?.name ?? "Removed from catalog"}
+                            </span>
                           </p>
-                        )}
-                        <p className="num mt-1 text-xs text-ink-3">
-                          {draft ? (
-                            <>
-                              Draft rev {draft.revision} (
-                              {draft.origin === "user_edited"
-                                ? "edited by you"
-                                : "template"}
-                              ) · saved{" "}
-                              <span className="whitespace-nowrap">
-                                {formatTime(draft.updatedAt)}
-                              </span>
-                            </>
-                          ) : (
-                            `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`
+                          {draft && (
+                            <p className="mt-0.5 truncate text-sm text-ink-2">
+                              {draft.subject}
+                            </p>
                           )}
-                        </p>
+                          <p className="num mt-0.5 text-xs text-ink-3">
+                            {draft ? (
+                              <>
+                                Draft rev {draft.revision} (
+                                {draft.origin === "user_edited"
+                                  ? "edited by you"
+                                  : "template"}
+                                ) · saved{" "}
+                                <span className="whitespace-nowrap">
+                                  {formatTime(draft.updatedAt)}
+                                </span>
+                              </>
+                            ) : (
+                              `Latest: ${kindCopy[event.kind].label}, rev ${event.draftRevision}`
+                            )}
+                          </p>
+                        </div>
                       </div>
                       <div className="space-y-1 text-sm">
-                        <p className="font-semibold text-ink">
+                        <p className="flex items-center gap-1.5 font-semibold text-ink">
+                          <span
+                            aria-hidden
+                            className={`size-2 shrink-0 rounded-full ${
+                              outcome?.kind === "outcome_recorded"
+                                ? "bg-ink"
+                                : testSummary.includes("confirmed") ||
+                                    testSummary.includes("Captured")
+                                  ? "bg-accent"
+                                  : "bg-line-strong"
+                            }`}
+                          />
                           {outcome?.kind === "outcome_recorded"
                             ? outcome.outcome
                             : "No contact recorded"}

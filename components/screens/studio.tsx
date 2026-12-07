@@ -399,11 +399,11 @@ function StudioEditor({
                 className="flex items-center gap-1.5"
               >
                 <span>
-                  Introduction to{" "}
+                  Write an introduction to{" "}
                   <strong className="text-ink">{founder.name}</strong>
                 </span>
                 <span className="text-xs text-ink-3">
-                  · Save revision before self-test
+                  · Save revision before testing
                 </span>
               </p>
               <a
@@ -416,11 +416,11 @@ function StudioEditor({
                 Review sources
               </a>
             </div>
-            <div className="studio-paper px-3 sm:px-5">
-              <label className="block border-b border-line py-3">
+            <div className="studio-paper px-4 sm:px-6 transition-colors focus-within:border-accent/50">
+              <label className="block border-b border-line py-3.5">
                 <span className="sr-only">Subject</span>
                 <input
-                  className="headline min-h-10 w-full bg-transparent text-lg placeholder:text-ink-3 sm:text-xl"
+                  className="headline min-h-10 w-full bg-transparent text-lg tracking-[-0.015em] placeholder:text-ink-3 sm:text-xl"
                   value={text.subject}
                   maxLength={200}
                   readOnly={busy}
@@ -433,7 +433,7 @@ function StudioEditor({
               <label className="block">
                 <span className="sr-only">Body</span>
                 <textarea
-                  className="editorial min-h-[16rem] w-full max-w-[65ch] resize-y bg-transparent py-3 leading-[1.6] sm:min-h-[18rem]"
+                  className="editorial min-h-[16rem] w-full max-w-[65ch] resize-y bg-transparent py-4 leading-[1.68] sm:min-h-[18.5rem]"
                   value={text.body}
                   maxLength={3000}
                   readOnly={busy}

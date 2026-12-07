@@ -2,21 +2,32 @@
 
 import {
   ArrowRight,
-  Compass,
-  FileText,
-  ListChecks,
+  Bookmark,
+  History,
   PenLine,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
 import type {
   Draft,
   OutreachEvent,
   Recommendation,
 } from "../../src/domain/contracts";
-import { DirectoryReason, DirectoryScore } from "../directory-match";
-import { ErrorNotice, Loading, Notice, PageHeader } from "../ui";
+import {
+  DirectoryReason,
+  DirectoryScore,
+  humanMatchReason,
+} from "../directory-match";
+import {
+  ErrorNotice,
+  Loading,
+  Monogram,
+  Notice,
+  OverlapMotif,
+  PageHeader,
+} from "../ui";
 import {
   catalog,
   companyFor,
@@ -37,8 +48,32 @@ const eventLabels: Record<OutreachEvent["kind"], string> = {
   outcome_recorded: "Outcome recorded",
 };
 
+function greetingForHour(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function candidateFirstName(displayName: string): string {
+  const cleaned = displayName
+    .replace(/^Synthetic candidate\s*·\s*/i, "")
+    .replace(/\s*\(.*?\)\s*/g, " ")
+    .trim();
+  return cleaned.split(/\s+/)[0] || "there";
+}
+
+const subscribeEmpty = () => () => {};
+const clientGreetingPrefix = () => greetingForHour(new Date().getHours());
+const serverGreetingPrefix = () => "Welcome back";
+
 export function WorkspaceScreen() {
   const { profile, state: profileState, select } = useActiveProfile();
+  const timeGreeting = useSyncExternalStore(
+    subscribeEmpty,
+    clientGreetingPrefix,
+    serverGreetingPrefix,
+  );
+
   const [events] = useAdapter<OutreachEvent[]>(
     () => workspace().outreach.list(),
     [],
@@ -92,6 +127,12 @@ export function WorkspaceScreen() {
   const pendingCount =
     profile?.evidence.filter((fact) => fact.quality === "pending").length ?? 0;
   const incompleteProfile = Boolean(profile && ranked.length === 0);
+  const featured = ranked[0];
+  const featuredFounder = featured ? founderFor(featured.founderId) : undefined;
+  const featuredCompany = featured ? companyFor(featured.companyId) : undefined;
+  const featuredHasDraft = Boolean(
+    featuredFounder && draftFounderIds.includes(featuredFounder.id),
+  );
 
   const profileStatusText =
     profileState.state === "loading"
@@ -101,16 +142,16 @@ export function WorkspaceScreen() {
         : !profile
           ? "No active profile"
           : pendingCount > 0 && ranked.length === 0
-            ? `${confirmedCount} confirmed · ${pendingCount} awaiting confirmation`
+            ? `${confirmedCount} confirmed · ${pendingCount} awaiting review`
             : ranked.length > 0
-              ? `Ready · ${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"}`
-              : `${confirmedCount} confirmed ${confirmedCount === 1 ? "fact" : "facts"} · needs overlap`;
+              ? `Ready · ${confirmedCount} confirmed`
+              : `${confirmedCount} confirmed · add overlap details`;
 
   const nextAction =
     profileState.state === "loading"
       ? {
           heading: "Checking your workspace",
-          copy: "Loading your active profile and local progress in this browser.",
+          copy: "Loading your active profile and saved progress.",
           href: "/app/discover/",
           cta: "Open discovery",
         }
@@ -124,88 +165,165 @@ export function WorkspaceScreen() {
         : !profile
           ? {
               heading: "Start with your profile",
-              copy: "Import a CV PDF, enter your background manually, or explore with a clearly labeled synthetic sample.",
+              copy: "Import a resume PDF locally, add your background, or explore with a sample profile.",
               href: "/app/profile/",
               cta: "Create or import profile",
             }
-          : incompleteProfile
-            ? {
-                heading:
-                  pendingCount > 0
-                    ? "Confirm your pending facts"
-                    : "Add confirmed profile details",
-                copy:
-                  pendingCount > 0
-                    ? `You have ${pendingCount} extracted or edited fact${pendingCount === 1 ? "" : "s"} awaiting confirmation. Only confirmed facts rank founders.`
-                    : "Add confirmed skills, projects, preferred roles, or industries to score and rank founders.",
-                href: "/app/profile/",
-                cta: "Complete profile",
-              }
-            : {
-                heading: `${ranked.length} ranked founder${ranked.length === 1 ? "" : "s"} ready`,
-                copy: "Inspect the source evidence behind each match, review contact routes, and prepare a grounded introduction.",
-                href: "/app/discover/",
-                cta: "Open discovery",
-              };
+          : {
+              heading:
+                pendingCount > 0
+                  ? "Confirm your pending facts"
+                  : "Add confirmed profile details",
+              copy:
+                pendingCount > 0
+                  ? `You have ${pendingCount} extracted or edited fact${pendingCount === 1 ? "" : "s"} awaiting review before matching.`
+                  : "Add confirmed skills, projects, preferred roles, or industries to score and rank founders.",
+              href: "/app/profile/",
+              cta: "Complete profile",
+            };
+
+  const firstName = profile ? candidateFirstName(profile.displayName) : "";
 
   return (
     <div className="min-w-0">
       <PageHeader
-        title="Workspace"
+        title={
+          profile ? `${timeGreeting}, ${firstName}.` : "Welcome to CommonGround"
+        }
         lede={
           profile
-            ? `Matching as ${profile.displayName.replace("Synthetic candidate · ", "")}${isSample(profile) ? " (sample)" : ""} · ${profileStatusText}`
-            : "Find a founder and prepare an introduction."
+            ? `${isSample(profile) ? "Sample profile (demo data)" : profile.displayName} · ${profileStatusText}`
+            : "Match your background with founders and write introductions grounded in public sources."
         }
       />
 
       {/* CampusOne Today 2-column composition */}
-      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
-        {/* Primary Column: Focus Hero + Recommended Founders */}
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-9">
+        {/* Primary Column: Signature Featured Card + Recommended Founders */}
         <div className="flex min-w-0 flex-col gap-7">
-          <section
-            aria-labelledby="next-step"
-            className="rounded-[1.75rem] bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+          {featured && featuredFounder && featuredCompany ? (
+            <section
+              aria-labelledby="featured-founder-h"
+              className="featured-founder-card p-5 sm:p-6"
+            >
+              <div className="featured-founder-rings" aria-hidden="true" />
+              <div className="relative flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80">
+                  <OverlapMotif size={16} tone="inverse" />
+                  Featured match
+                </span>
+                <span className="num rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white/95 ring-1 ring-white/15">
+                  {Math.round(featured.fit ?? 0)} fit ·{" "}
+                  {Math.round(featured.coverage * 100)}% coverage
+                  {featured.coverage < 0.5 ? " · Limited evidence" : ""}
+                </span>
+              </div>
+
+              <div className="featured-founder-divider relative my-4" />
+
+              <div className="relative flex items-start gap-3.5 sm:gap-4">
+                <Monogram
+                  name={featuredFounder.name}
+                  size={48}
+                  tone="inverse"
+                />
+                <div className="min-w-0">
+                  <h2
+                    id="featured-founder-h"
+                    className="font-serif text-[1.625rem] leading-[1.08] font-normal tracking-[-0.02em] text-white sm:text-[1.875rem]"
+                  >
+                    {featuredFounder.name}
+                  </h2>
+                  <p className="mt-1 text-sm text-white/80">
+                    {featuredFounder.role}, {featuredCompany.name}
+                    {featuredCompany.location
+                      ? ` · ${featuredCompany.location}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+
+              <p className="relative mt-4 max-w-[54ch] text-sm leading-relaxed text-white/90">
+                {humanMatchReason(featured)}
+              </p>
+
+              <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/app/studio/?id=${featuredFounder.id}`}
+                    prefetch={false}
+                    className="btn btn-featured-primary"
+                  >
+                    <PenLine aria-hidden className="size-4" />
+                    {featuredHasDraft
+                      ? "Resume introduction"
+                      : "Write an introduction"}
+                  </Link>
+                  <Link
+                    href={`/app/founder/?id=${featuredFounder.id}`}
+                    prefetch={false}
+                    className="btn btn-featured-secondary"
+                  >
+                    Inspect common ground
+                  </Link>
+                </div>
+                <Link
+                  href="/app/discover/"
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-white/80 hover:text-white hover:underline"
+                >
+                  Open discovery <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+              </div>
+            </section>
+          ) : (
+            <section
+              aria-labelledby="next-step"
+              className="rounded-[1.75rem] bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-3">
+                  <OverlapMotif size={16} />
+                  Getting started
+                </span>
+                <span className="num text-xs font-medium text-ink-3">
+                  {catalog.founders.length} founders cataloged
+                </span>
+              </div>
               <h2
                 id="next-step"
-                className="text-[1.375rem] leading-tight font-semibold tracking-[-0.025em] text-ink"
+                className="mt-3 text-[1.375rem] leading-tight font-semibold tracking-[-0.025em] text-ink"
               >
                 {nextAction.heading}
               </h2>
-              <span className="num text-xs font-medium text-ink-3">
-                {catalog.founders.length} founders cataloged
-              </span>
-            </div>
-            <p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-ink-2">
-              {nextAction.copy}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-              <Link className="btn btn-primary" href={nextAction.href}>
-                {nextAction.cta} <ArrowRight aria-hidden size={16} />
-              </Link>
-              {profileState.state === "empty" &&
-                sampleCandidates.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => select(sample.id)}
-                  >
-                    {sample.displayName.replace(
-                      "Synthetic candidate · ",
-                      "Sample: ",
-                    )}
-                  </button>
-                ))}
-              {incompleteProfile && (
-                <Link className="btn btn-secondary" href="/app/discover/">
-                  Explore all {catalog.founders.length} founders
+              <p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-ink-2">
+                {nextAction.copy}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                <Link className="btn btn-primary" href={nextAction.href}>
+                  {nextAction.cta} <ArrowRight aria-hidden size={16} />
                 </Link>
-              )}
-            </div>
-          </section>
+                {profileState.state === "empty" &&
+                  sampleCandidates.map((sample) => (
+                    <button
+                      key={sample.id}
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => select(sample.id)}
+                    >
+                      {sample.displayName.replace(
+                        "Synthetic candidate · ",
+                        "Sample: ",
+                      )}
+                    </button>
+                  ))}
+                {incompleteProfile && (
+                  <Link className="btn btn-secondary" href="/app/discover/">
+                    Open discovery
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
 
           <section aria-labelledby="rec-h" className="min-w-0">
             <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -218,8 +336,8 @@ export function WorkspaceScreen() {
                 </h2>
                 <p className="mt-0.5 text-[13px] text-ink-3">
                   {profile
-                    ? "Ranked by verified overlap"
-                    : "Matches appear once an active profile is selected."}
+                    ? "Recommended for you"
+                    : "Explore matches once an active profile is selected."}
                 </p>
               </div>
               {ranked.length > 0 && (
@@ -255,21 +373,21 @@ export function WorkspaceScreen() {
                   </Link>
                 }
               >
-                Create a personal profile or choose a synthetic sample above to
-                see ranked founder recommendations.
+                Create a personal profile or try a sample above to see ranked
+                matches.
               </Notice>
             ) : ranked.length === 0 ? (
               <Notice
                 title="No ranked matches yet"
                 action={
                   <Link className="btn btn-secondary" href="/app/discover/">
-                    Browse Explore
+                    Explore all {catalog.founders.length}
                   </Link>
                 }
               >
                 {pendingCount > 0
-                  ? `${pendingCount} profile fact${pendingCount === 1 ? " is" : "s are"} still awaiting confirmation.`
-                  : "No catalog founders met the evidence coverage floor for this profile yet."}
+                  ? `${pendingCount} profile fact${pendingCount === 1 ? " is" : "s are"} awaiting confirmation.`
+                  : "No catalog founders met the evidence coverage floor yet."}
               </Notice>
             ) : (
               <ol className="rule-list rounded-[1.375rem] bg-surface px-4 shadow-[var(--shadow-card)] sm:px-5">
@@ -281,24 +399,27 @@ export function WorkspaceScreen() {
                   return (
                     <li
                       key={founder.id}
-                      className="grid gap-3 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                      className="workspace-row-link -mx-2 grid gap-3 rounded-lg px-2 py-3 hover:bg-paper/60 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-baseline gap-x-2">
-                          <Link
-                            href={`/app/founder/?id=${founder.id}`}
-                            prefetch={false}
-                            className="inline-flex min-h-9 items-center font-semibold tracking-[-0.015em] text-ink hover:text-accent hover:underline"
-                          >
-                            {founder.name}
-                          </Link>
-                          <span className="text-xs text-ink-3">
-                            {founder.role}, {company.name}
-                            {company.location ? ` · ${company.location}` : ""}
-                          </span>
-                        </div>
-                        <div className="mt-0.5">
-                          <DirectoryReason row={row} />
+                      <div className="flex min-w-0 items-start gap-3">
+                        <Monogram name={founder.name} size={36} />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-baseline gap-x-2">
+                            <Link
+                              href={`/app/founder/?id=${founder.id}`}
+                              prefetch={false}
+                              className="inline-flex min-h-9 items-center font-semibold tracking-[-0.015em] text-ink hover:text-accent hover:underline"
+                            >
+                              {founder.name}
+                            </Link>
+                            <span className="text-xs text-ink-3">
+                              {founder.role}, {company.name}
+                              {company.location ? ` · ${company.location}` : ""}
+                            </span>
+                          </div>
+                          <div className="mt-0.5">
+                            <DirectoryReason row={row} />
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-3 sm:justify-end">
@@ -309,7 +430,7 @@ export function WorkspaceScreen() {
                           className="btn btn-ghost min-h-10 shrink-0 text-xs"
                         >
                           <PenLine aria-hidden className="size-3.5" />
-                          {hasDraft ? "Resume draft" : "Draft"}
+                          {hasDraft ? "Resume" : "Draft"}
                         </Link>
                       </div>
                     </li>
@@ -320,51 +441,68 @@ export function WorkspaceScreen() {
           </section>
         </div>
 
-        {/* Secondary Column: Compact Today-style metrics + Open-canvas Drafts & Activity */}
-        <div className="flex min-w-0 flex-col gap-7">
+        {/* Secondary Column: Compact Hairline Overview + Drafts & Activity */}
+        <div className="flex min-w-0 flex-col gap-6">
           <section
             aria-label="Workspace overview"
-            className="grid grid-cols-2 gap-3"
+            className="rounded-[1.25rem] bg-surface shadow-[var(--shadow-card)]"
           >
-            <Link
-              href="/app/discover/"
-              className="group flex flex-col rounded-[1.25rem] bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:bg-surface/80"
-            >
-              <span className="flex items-center justify-between text-xs font-medium text-ink-2">
-                Ranked matches
-                <Compass aria-hidden className="size-4 text-accent" />
-              </span>
-              <span className="num mt-2 text-[2.125rem] leading-none font-light tracking-[-0.04em] text-ink">
-                {profile ? ranked.length : catalog.founders.length}
-              </span>
-              <span className="mt-2 text-xs text-ink-3">
-                {profile
-                  ? `${ranked.length} of ${catalog.founders.length} ranked`
-                  : `${catalog.founders.length} in catalog`}
-              </span>
-            </Link>
-
-            <Link
-              href="/app/tracker/?show=drafts"
-              className="group flex flex-col rounded-[1.25rem] bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:bg-surface/80"
-            >
-              <span className="flex items-center justify-between text-xs font-medium text-ink-2">
-                Saved drafts
-                <ListChecks aria-hidden className="size-4 text-accent" />
-              </span>
-              <span className="num mt-2 text-[2.125rem] leading-none font-light tracking-[-0.04em] text-ink">
-                {draftFounderIds.length}
-              </span>
-              <span className="mt-2 text-xs text-ink-3">
-                <span className="sr-only">
-                  {draftFounderIds.length} saved{" "}
-                  {draftFounderIds.length === 1 ? "draft" : "drafts"} ·{" "}
+            <div className="grid grid-cols-2 divide-x divide-y divide-line">
+              <Link
+                href="/app/discover/"
+                className="workspace-row-link block p-4 hover:bg-paper/60"
+              >
+                <span className="text-xs font-medium text-ink-3">Ranked</span>
+                <p className="num mt-1.5 text-[1.75rem] leading-none font-light tracking-[-0.04em] text-ink">
+                  {profile ? ranked.length : 0}
+                </p>
+                <span className="mt-1.5 block text-[11px] text-ink-3">
+                  {profile ? ranked.length : 0} of {catalog.founders.length}{" "}
+                  ranked
                 </span>
-                {allEvents.length
-                  ? `${allEvents.length} logged event${allEvents.length === 1 ? "" : "s"}`
-                  : "No activity yet"}
-              </span>
-            </Link>
+              </Link>
+
+              <Link
+                href="/app/tracker/?show=drafts"
+                className="workspace-row-link block p-4 hover:bg-paper/60"
+              >
+                <span className="text-xs font-medium text-ink-3">Drafts</span>
+                <p className="num mt-1.5 text-[1.75rem] leading-none font-light tracking-[-0.04em] text-ink">
+                  {draftFounderIds.length}
+                </p>
+                <span className="mt-1.5 block text-[11px] text-ink-3">
+                  {draftFounderIds.length} saved{" "}
+                  {draftFounderIds.length === 1 ? "draft" : "drafts"}
+                </span>
+              </Link>
+
+              <div className="p-4">
+                <span className="text-xs font-medium text-ink-3">
+                  Cataloged
+                </span>
+                <p className="num mt-1.5 text-[1.75rem] leading-none font-light tracking-[-0.04em] text-ink">
+                  {catalog.founders.length}
+                </p>
+                <span className="mt-1.5 block text-[11px] text-ink-3">
+                  Verified Indian founders
+                </span>
+              </div>
+
+              <Link
+                href="/app/tracker/"
+                className="workspace-row-link block p-4 hover:bg-paper/60"
+              >
+                <span className="text-xs font-medium text-ink-3">Outreach</span>
+                <p className="num mt-1.5 text-[1.75rem] leading-none font-light tracking-[-0.04em] text-ink">
+                  {allEvents.length}
+                </p>
+                <span className="mt-1.5 block text-[11px] text-ink-3">
+                  {allEvents.length
+                    ? `${allEvents.length} recorded ${allEvents.length === 1 ? "event" : "events"}`
+                    : "No activity yet"}
+                </span>
+              </Link>
+            </div>
           </section>
 
           <Link
@@ -410,32 +548,37 @@ export function WorkspaceScreen() {
                   return (
                     <li key={draft.id} className="py-3">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-ink">
-                            {founder?.name ?? draft.founderId}
-                            {company && (
-                              <span className="font-normal text-ink-3">
-                                {" "}
-                                · {company.name}
-                              </span>
-                            )}
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-ink-2">
-                            {draft.subject}
-                          </p>
-                          <p className="num mt-0.5 text-[11px] text-ink-3">
-                            rev {draft.revision} ·{" "}
-                            {draft.origin === "user_edited"
-                              ? "edited by you"
-                              : "template"}
-                          </p>
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <Monogram
+                            name={founder?.name ?? draft.founderId}
+                            size={32}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink">
+                              {founder?.name ?? draft.founderId}
+                              {company && (
+                                <span className="font-normal text-ink-3">
+                                  {" "}
+                                  · {company.name}
+                                </span>
+                              )}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-ink-2">
+                              {draft.subject}
+                            </p>
+                            <p className="num mt-0.5 text-[11px] text-ink-3">
+                              rev {draft.revision} ·{" "}
+                              {draft.origin === "user_edited"
+                                ? "edited by you"
+                                : "template"}
+                            </p>
+                          </div>
                         </div>
                         <a
                           href={`/app/studio/?id=${draft.founderId}#draft=${draft.id}`}
                           className="btn btn-secondary min-h-9 shrink-0 px-3 text-xs"
                         >
-                          <FileText aria-hidden className="size-3.5" /> Resume
-                          draft
+                          Resume draft
                         </a>
                       </div>
                     </li>
@@ -443,9 +586,21 @@ export function WorkspaceScreen() {
                 })}
               </ul>
             ) : (
-              <p className="border-t border-line py-3 text-sm text-ink-3">
-                No saved drafts yet. Open a founder to start an introduction.
-              </p>
+              <div className="flex items-center justify-between gap-3 border-t border-line py-3">
+                <p className="flex items-center gap-2 text-sm text-ink-3">
+                  <Bookmark
+                    aria-hidden
+                    className="size-4 shrink-0 text-ink-3"
+                  />
+                  No saved drafts yet.
+                </p>
+                <Link
+                  href="/app/discover/"
+                  className="shrink-0 text-xs font-semibold text-accent hover:underline"
+                >
+                  Start an introduction
+                </Link>
+              </div>
             )}
           </section>
 
@@ -505,10 +660,18 @@ export function WorkspaceScreen() {
                 })}
               </ol>
             ) : (
-              <p className="border-t border-line py-3 text-sm text-ink-3">
-                No local activity yet. Self-tests and manually recorded founder
-                outcomes are tracked separately here.
-              </p>
+              <div className="flex items-center justify-between gap-3 border-t border-line py-3">
+                <p className="flex items-center gap-2 text-sm text-ink-3">
+                  <History aria-hidden className="size-4 shrink-0 text-ink-3" />
+                  No outreach yet.
+                </p>
+                <Link
+                  href="/app/tracker/"
+                  className="shrink-0 text-xs font-semibold text-accent hover:underline"
+                >
+                  View tracker
+                </Link>
+              </div>
             )}
           </section>
         </div>

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Recommendation } from "../../src/domain/contracts";
-import { ErrorNotice, Loading, Notice } from "../ui";
+import { ErrorNotice, Loading, Monogram, Notice } from "../ui";
 import { DirectoryReason, DirectoryScore } from "../directory-match";
 import {
   catalog,
@@ -63,30 +63,36 @@ function Row({
   const href = `/app/founder/?id=${founder.id}${query ? `&from=${encodeURIComponent(query)}` : ""}`;
   return (
     <li className={`directory-row ${rank ? "" : "directory-explore-row"}`}>
-      <div className="directory-person min-w-0" data-directory-cell="founder">
-        <h3 className="directory-name">
-          <Link
-            className="directory-row-link"
-            href={href}
-            prefetch={false}
-            onClick={() => {
-              try {
-                sessionStorage.setItem(
-                  "cg-discover-scroll",
-                  JSON.stringify({ query, y: window.scrollY }),
-                );
-              } catch {
-                /* Scroll restoration is optional in private browsing. */
-              }
-            }}
-          >
-            {founder.name}
-          </Link>
-        </h3>
-        <p className="mt-1 text-xs leading-snug text-ink-3">
-          {founder.role}
-          {company.location ? `, ${company.location}` : ""}
-        </p>
+      <div
+        className="directory-person flex min-w-0 items-start gap-3"
+        data-directory-cell="founder"
+      >
+        <Monogram name={founder.name} size={36} />
+        <div className="min-w-0">
+          <h3 className="directory-name">
+            <Link
+              className="directory-row-link"
+              href={href}
+              prefetch={false}
+              onClick={() => {
+                try {
+                  sessionStorage.setItem(
+                    "cg-discover-scroll",
+                    JSON.stringify({ query, y: window.scrollY }),
+                  );
+                } catch {
+                  /* Scroll restoration is optional in private browsing. */
+                }
+              }}
+            >
+              {founder.name}
+            </Link>
+          </h3>
+          <p className="mt-1 text-xs leading-snug text-ink-3">
+            {founder.role}
+            {company.location ? `, ${company.location}` : ""}
+          </p>
+        </div>
       </div>
       <div className="directory-company min-w-0" data-directory-cell="company">
         <p className="text-sm font-semibold leading-tight">{company.name}</p>

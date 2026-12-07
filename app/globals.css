@@ -1004,11 +1004,66 @@
     background: var(--paper);
   }
   .workspace-heading {
-    padding-block: 4px 16px;
+    padding-block: 4px 14px;
   }
   .workspace-heading .display,
   .founder-identity .display {
     font-size: clamp(2.125rem, 1.85rem + 1.25vw, 2.875rem);
+  }
+  /* CampusOne-inspired Signature Navy Featured Founder Card */
+  .featured-founder-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.75rem;
+    background: oklch(0.24 0.06 263);
+    color: #ffffff;
+    box-shadow: 0 24px 48px -24px oklch(0.26 0.11 263 / 0.58);
+  }
+  .featured-founder-rings {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0.09;
+    background-image: repeating-radial-gradient(
+      circle at 108% -12%,
+      transparent 0 14px,
+      #ffffff 14px 15px
+    );
+  }
+  .featured-founder-divider {
+    height: 1px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  }
+  .btn-featured-primary {
+    background: #ffffff;
+    color: oklch(0.22 0.06 263);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(10, 18, 40, 0.22);
+  }
+  .btn-featured-primary:hover {
+    background: #f4f7ff;
+  }
+  .btn-featured-secondary {
+    background: rgba(255, 255, 255, 0.13);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .btn-featured-secondary:hover {
+    background: rgba(255, 255, 255, 0.21);
+  }
+  /* Subtle 150ms interaction polish */
+  .directory-row,
+  .workspace-row-link {
+    transition: background-color 150ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn,
+    .directory-row,
+    .workspace-row-link {
+      transition: none !important;
+      animation: none !important;
+    }
   }
   .workspace-panel {
     min-width: 0;

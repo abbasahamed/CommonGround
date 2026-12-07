@@ -22,6 +22,7 @@ import {
   Loading,
   Monogram,
   Notice,
+  OverlapMotif,
   SourceLink,
 } from "../ui";
 import {
@@ -297,6 +298,90 @@ export function FounderScreen() {
           )}
         </div>
       </header>
+
+      {profile && (
+        <section
+          aria-labelledby="common-ground-h"
+          className="workspace-panel mt-5 grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)_minmax(0,0.8fr)] md:items-center"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Monogram
+              name={profile.displayName.replace("Synthetic candidate · ", "")}
+              size={40}
+            />
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-3">
+                Your profile{isSample(profile) ? " · sample" : ""}
+              </p>
+              <p className="truncate text-sm font-semibold text-ink">
+                {profile.displayName.replace("Synthetic candidate · ", "")}
+              </p>
+            </div>
+          </div>
+
+          <div className="min-w-0 border-y border-line py-3 md:border-x md:border-y-0 md:px-5 md:py-1">
+            <div className="flex items-center gap-2">
+              <OverlapMotif
+                size={18}
+                tone={
+                  row && row.factors.some((f) => (f.score ?? 0) > 0)
+                    ? "default"
+                    : "muted"
+                }
+              />
+              <h2
+                id="common-ground-h"
+                className="text-xs font-semibold tracking-[-0.01em] text-ink"
+              >
+                Common ground
+              </h2>
+            </div>
+            {row && row.factors.some((f) => (f.score ?? 0) > 0) ? (
+              <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                {row.factors
+                  .filter((f) => (f.score ?? 0) > 0)
+                  .map((f) => (
+                    <li
+                      key={f.factor}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-medium ${
+                        f.factor === "background"
+                          ? "bg-accent-soft text-accent-strong ring-1 ring-accent/20"
+                          : "bg-paper text-ink-2 ring-1 ring-line"
+                      }`}
+                    >
+                      {f.factor === "background"
+                        ? "Shared background"
+                        : f.factor === "skills"
+                          ? "Company topic overlap"
+                          : f.factor === "role"
+                            ? "Company role alignment"
+                            : f.factor === "industry"
+                              ? "Shared sector"
+                              : "Shared city"}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-3">
+                No shared background or product overlap established from public
+                catalog records.
+              </p>
+            )}
+          </div>
+
+          <div className="flex min-w-0 items-center gap-3 md:justify-end md:text-right">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-3">
+                {company.name}
+              </p>
+              <p className="truncate text-sm font-semibold text-ink">
+                {founder.name}
+              </p>
+            </div>
+            <Monogram name={founder.name} size={40} />
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <div className="space-y-5">

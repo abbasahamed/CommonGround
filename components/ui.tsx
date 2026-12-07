@@ -309,18 +309,106 @@ export function SourceLink({
   );
 }
 
-export function Monogram({ name, size = 40 }: { name: string; size?: number }) {
+/** Intersecting circles motif derived from the CommonGround mark. */
+export function OverlapMotif({
+  size = 22,
+  tone = "default",
+  className = "",
+}: {
+  size?: number;
+  tone?: "default" | "inverse" | "muted";
+  className?: string;
+}) {
+  const leftStroke =
+    tone === "inverse"
+      ? "rgba(255,255,255,0.68)"
+      : tone === "muted"
+        ? "var(--ink-3)"
+        : "var(--ink-2)";
+  const rightStroke =
+    tone === "inverse"
+      ? "#ffffff"
+      : tone === "muted"
+        ? "var(--ink-2)"
+        : "var(--accent)";
+  const overlapFill =
+    tone === "inverse"
+      ? "rgba(255,255,255,0.22)"
+      : tone === "muted"
+        ? "rgba(26,34,51,0.06)"
+        : "rgba(38,99,235,0.12)";
+
+  return (
+    <svg
+      aria-hidden
+      width={Math.round(size * 1.45)}
+      height={size}
+      viewBox="0 0 32 22"
+      className={`shrink-0 ${className}`}
+    >
+      <circle
+        cx="11.5"
+        cy="11"
+        r="7.5"
+        fill={overlapFill}
+        stroke={leftStroke}
+        strokeWidth="1.6"
+      />
+      <circle
+        cx="20.5"
+        cy="11"
+        r="7.5"
+        fill={overlapFill}
+        stroke={rightStroke}
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
+const MONOGRAM_TONES = [
+  "bg-[#eef2f9] text-[#283c63] ring-[#d7e0ef]",
+  "bg-[#eaf3ff] text-[#1d4887] ring-[#cddff8]",
+  "bg-[#edf5f2] text-[#244e43] ring-[#cfe3dc]",
+  "bg-[#f3f1eb] text-[#4c422c] ring-[#e3decb]",
+  "bg-[#f1eff9] text-[#3f346b] ring-[#ded8f0]",
+  "bg-[#eef4f6] text-[#254957] ring-[#d2e1e6]",
+] as const;
+
+function hashName(value: string): number {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+export function Monogram({
+  name,
+  size = 40,
+  tone = "default",
+}: {
+  name: string;
+  size?: number;
+  tone?: "default" | "inverse";
+}) {
   const initials = name
     .split(" ")
     .filter(Boolean)
     .map((part) => part[0])
     .slice(0, 2)
-    .join("");
+    .join("")
+    .toUpperCase();
+  const paletteClass =
+    tone === "inverse"
+      ? "bg-white/15 text-white ring-white/25"
+      : MONOGRAM_TONES[hashName(name) % MONOGRAM_TONES.length];
+
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-mark ring-1 ring-line"
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold tracking-[-0.02em] ring-1 select-none ${paletteClass}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
     >
       {initials || "CG"}
     </span>

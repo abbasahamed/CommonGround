@@ -5,7 +5,7 @@ import type { CandidateProfile } from "../../src/domain/contracts";
 
 const routes = [
   ["/", "Find founders worth writing to."],
-  ["/app/", "Workspace"],
+  ["/app/", "Welcome to CommonGround"],
   ["/app/discover/", "Founder discovery"],
   ["/app/founder/?id=kedar-kulkarni", "Kedar Kulkarni"],
   ["/app/studio/?id=kedar-kulkarni", "Email studio"],
