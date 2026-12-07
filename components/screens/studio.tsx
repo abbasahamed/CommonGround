@@ -513,7 +513,7 @@ function StudioEditor({
           >
             <details
               ref={setEvidenceDisclosure}
-              className="workspace-panel studio-evidence"
+              className="workspace-panel studio-evidence !bg-paper/80 !shadow-none"
             >
               <summary
                 id="evidence-h"

@@ -218,7 +218,7 @@ export function WorkspaceScreen() {
                 </h2>
                 <p className="mt-0.5 text-[13px] text-ink-3">
                   {profile
-                    ? `Top matches for ${profile.displayName.replace("Synthetic candidate · ", "")}${isSample(profile) ? " (synthetic)" : ""}`
+                    ? "Ranked by verified overlap"
                     : "Matches appear once an active profile is selected."}
                 </p>
               </div>

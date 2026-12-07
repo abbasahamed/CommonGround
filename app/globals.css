@@ -515,17 +515,86 @@
   }
   .marketing-stage {
     position: relative;
+    overflow: clip;
     isolation: isolate;
     background:
-      radial-gradient(
-        ellipse 64% 48% at 50% 0%,
-        oklch(0.99 0.008 263 / 0.85),
-        transparent 75%
+      linear-gradient(
+        to bottom,
+        transparent 74%,
+        oklch(0.972 0.004 255 / 0.68) 90%,
+        var(--paper) 100%
       ),
-      var(--paper);
+      radial-gradient(
+        ellipse 56% 48% at 50% 10%,
+        rgba(255, 255, 255, 0.96) 6%,
+        rgba(244, 249, 255, 0.78) 54%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 58% 66% at 7% 78%,
+        rgba(123, 188, 244, 0.72) 0%,
+        transparent 90%
+      ),
+      radial-gradient(
+        ellipse 60% 66% at 96% 58%,
+        rgba(164, 204, 247, 0.74) 4%,
+        transparent 90%
+      ),
+      linear-gradient(
+        166deg,
+        #f3f8ff 0%,
+        #c6e2fa 56%,
+        #e4f1fd 86%,
+        var(--paper) 100%
+      );
     padding-top: 16px;
-    padding-bottom: clamp(28px, 5vw, 60px);
-    border-bottom: 1px solid var(--line);
+    padding-bottom: clamp(32px, 5vw, 64px);
+  }
+  .sky-clouds {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .sky-cloud {
+    position: absolute;
+    border-radius: 9999px;
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.66) 55%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    filter: blur(18px);
+  }
+  .sky-cloud-a {
+    top: 4%;
+    left: -8%;
+    width: clamp(280px, 38vw, 560px);
+    height: clamp(140px, 18vw, 250px);
+    opacity: 0.78;
+  }
+  .sky-cloud-b {
+    top: 10%;
+    right: -6%;
+    width: clamp(300px, 42vw, 620px);
+    height: clamp(160px, 20vw, 270px);
+    opacity: 0.76;
+  }
+  .sky-cloud-c {
+    bottom: 14%;
+    left: 14%;
+    width: clamp(340px, 46vw, 680px);
+    height: clamp(140px, 16vw, 230px);
+    opacity: 0.64;
+  }
+  .sky-cloud-d {
+    bottom: 8%;
+    right: 8%;
+    width: clamp(280px, 36vw, 520px);
+    height: clamp(130px, 15vw, 210px);
+    opacity: 0.68;
   }
   .marketing-wrap {
     width: min(calc(100% - 32px), 1088px);
@@ -538,11 +607,13 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 12px 6px 18px;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(255, 255, 255, 0.86);
     border-radius: 18px;
-    background: oklch(1 0 0 / 0.88);
-    box-shadow: 0 2px 10px -4px oklch(0.2 0.02 262 / 0.08);
-    backdrop-filter: saturate(1.4) blur(16px);
+    background: rgba(255, 255, 255, 0.76);
+    box-shadow:
+      0 9px 26px -20px rgba(28, 79, 142, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: saturate(1.4) blur(14px);
   }
   .marketing-links {
     display: none;
@@ -598,11 +669,11 @@
   }
   .product-preview-frame {
     min-width: 0;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(255, 255, 255, 0.84);
     border-radius: var(--radius-prominent);
-    background: var(--surface);
+    background: rgba(255, 255, 255, 0.48);
     padding: clamp(6px, 0.9vw, 12px);
-    box-shadow: var(--shadow-card);
+    box-shadow: 0 24px 56px -22px rgba(18, 54, 111, 0.28);
   }
   .product-preview {
     min-width: 0;
@@ -610,7 +681,7 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--surface);
-    scroll-margin-top: 12px;
+    scroll-margin-top: 16px;
   }
   .product-preview-title {
     display: flex;
@@ -822,10 +893,11 @@
     font-size: 14px;
   }
   .product-close {
-    padding: 32px 20px;
+    padding: 34px 20px;
+    border: 1px solid #cfe2f8;
     border-radius: var(--radius-prominent);
-    background: var(--surface);
-    box-shadow: var(--shadow-card);
+    background: linear-gradient(125deg, #eef6ff, #d7eafe);
+    box-shadow: 0 12px 32px -24px rgba(24, 71, 138, 0.32);
     text-align: center;
   }
   .product-close .btn {

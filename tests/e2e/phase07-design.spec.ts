@@ -10,7 +10,7 @@ test("landing opens labeled sample discovery with a fit label and section links"
   await expect(
     page.getByRole("link", { name: "Read the source" }),
   ).toHaveAttribute("href", /groww\.in/);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   await expect(
     page.getByRole("heading", { name: "Founder discovery" }),
   ).toBeVisible();
@@ -52,7 +52,7 @@ test("keyboard selection updates the preview founder, match and source", async (
       .getByText("55% coverage"),
   ).toBeVisible();
   await second.click();
-  await page.getByRole("link", { name: "Try the demo" }).click();
+  await page.getByRole("link", { name: "Live demo" }).click();
   await expect(page).toHaveURL(/#showcase$/);
   await page.getByRole("button", { name: "Preview draft" }).click();
   await expect(page.getByRole("textbox", { name: "Subject" })).toHaveValue(
@@ -102,7 +102,7 @@ test("mobile studio exposes source evidence and keeps edits when cancelling rege
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(app);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   await page.goto(`${app}/app/studio/?id=abhinav-asthana`);
   const subject = page.getByRole("textbox", { name: "Subject" });
   await expect(subject).toHaveValue(/Postman/);
@@ -129,7 +129,7 @@ test("desktop directory fits at least seven ranked founders and aligns its colum
   page,
 }) => {
   await page.goto(app);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   const section = page.getByRole("region", { name: "Ranked for you" });
   const rows = section.locator("ol > li");
   for (const viewport of [
@@ -168,7 +168,7 @@ test("mobile discovery collapses explore rows behind an accessible control by de
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(app);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   await expect(
     page.getByRole("region", { name: "Ranked for you" }),
   ).toBeVisible();

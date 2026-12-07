@@ -12,6 +12,7 @@ export type PreviewFounder = {
   name: string;
   role: string;
   company: string;
+  founderBg?: string;
   source?: { summary: string; url: string };
   draft?: { subject: string; body: string };
 };
@@ -31,7 +32,7 @@ export function FounderPreview({ founders }: { founders: PreviewFounder[] }) {
     >
       <header className="product-preview-title">
         <h2 id="preview-heading">Founder discovery</h2>
-        <p>Synthetic profile · Aarav Kulkarni (Platform engineering)</p>
+        <p>Sample profile · Aarav Kulkarni (Platform engineering)</p>
       </header>
       <div className="product-preview-body">
         <div className="preview-shortlist">
@@ -77,6 +78,11 @@ export function FounderPreview({ founders }: { founders: PreviewFounder[] }) {
               </div>
               <DirectoryScore row={founder.recommendation} />
             </div>
+            {founder.founderBg && (
+              <p className="text-xs leading-relaxed text-ink-2">
+                {founder.founderBg}
+              </p>
+            )}
             {founder.source && (
               <div className="preview-evidence">
                 <p className="preview-evidence-label">
@@ -127,8 +133,8 @@ function PreviewIntroduction({ founder }: { founder: PreviewFounder }) {
       ) : (
         <>
           <p>
-            Start an editable draft for {founder.name}, using the synthetic
-            profile and the catalog evidence.
+            Start an editable draft for {founder.name} using the sample profile
+            and verified public sources.
           </p>
           <button
             type="button"

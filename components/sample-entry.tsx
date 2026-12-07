@@ -16,7 +16,7 @@ export function SampleEntry() {
         router.push("/app/discover/");
       }}
     >
-      Try a synthetic sample
+      Try a demo
     </button>
   );
 }

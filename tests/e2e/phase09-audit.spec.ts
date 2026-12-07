@@ -8,7 +8,7 @@ test("switching profiles in another tab preserves an open draft's identity and h
   context,
 }) => {
   await page.goto(app);
-  await page.getByRole("button", { name: "Try a synthetic sample" }).click();
+  await page.getByRole("button", { name: "Try a demo" }).click();
   await expect(
     page.getByRole("region", { name: "Ranked for you" }),
   ).toBeVisible();
