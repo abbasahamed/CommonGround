@@ -347,8 +347,8 @@
       "reason reason reason";
     align-items: center;
     gap: 7px 10px;
-    min-height: 66px;
-    padding: 11px var(--directory-inset);
+    min-height: 54px;
+    padding: 8px var(--directory-inset);
     transition:
       background-color 150ms ease,
       box-shadow 150ms ease;
@@ -474,7 +474,7 @@
     }
     .directory-row {
       grid-template-areas: "person company reason metric action";
-      padding-block: 8px;
+      padding-block: 6px;
     }
     .directory-columns {
       display: grid;
@@ -909,7 +909,7 @@
   }
   .workspace-panel {
     min-width: 0;
-    padding: clamp(15px, 2vw, 23px);
+    padding: clamp(13px, 1.5vw, 18px);
     border: 1px solid var(--line);
     border-radius: 15px;
     background: var(--surface);
@@ -921,7 +921,7 @@
     border: 1px solid #cfe2f8;
     border-radius: 18px;
     background: linear-gradient(120deg, #edf7ff 20%, #dceeff 82%, #cae4fc);
-    padding: clamp(17px, 3vw, 32px);
+    padding: clamp(14px, 2.2vw, 22px);
   }
   .workspace-next {
     display: grid;

@@ -101,7 +101,9 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await expect(
       page.getByRole("textbox", { name: "Display name" }),
     ).toBeDisabled();
-    await expect(page.getByText("Read-only sample")).toBeVisible();
+    await expect(
+      page.getByText("Read-only sample", { exact: true }),
+    ).toBeVisible();
   });
 
   test("second-year undergraduate journey saves cleanly, persists on reload, ranks founders, and generates grounded draft", async ({
@@ -515,6 +517,8 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
     await expect(page.getByText("1 project detected")).toBeVisible();
     await expect(page.getByText("1 education entry detected")).toBeVisible();
     await expect(page.getByText("0 confirmed", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: /^Show all 29/ }).click();
 
     // Normalized & parenthesis-aware skills are pending review
     for (const skill of [

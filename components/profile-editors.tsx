@@ -123,92 +123,86 @@ export function ProfileOverviewCard({
     .join(" · ");
 
   return (
-    <section aria-label="Profile overview" className="workspace-next">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
+    <section
+      aria-label="Profile overview"
+      className="rounded-2xl border border-[#cfe2f8] bg-gradient-to-br from-[#edf7ff] via-[#e2f0ff] to-[#d4e8fd] p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Monogram
             name={
               isReadOnlySample
                 ? name.replace(/^Synthetic candidate\s*·\s*/i, "") || "Sample"
                 : name.trim() || "Your Name"
             }
-            size={52}
+            size={42}
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="tag">
-                {isReadOnlySample ? "Read-only sample" : "Personal profile"}
-              </span>
-              <span className="text-xs text-ink-3">
-                {goalLabels[goal] ?? goal}
+              <h2 className="headline text-lg text-ink sm:text-xl">
+                {name.trim() || "Add your name"}
+              </h2>
+              <span className="rounded-full bg-[#ffffffcc] px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                {isReadOnlySample
+                  ? "Read-only sample"
+                  : (goalLabels[goal] ?? goal)}
               </span>
               {updatedAt && (
-                <span className="num text-xs text-ink-3">
+                <span className="num text-[11px] text-ink-3">
                   Saved {updatedAt.slice(0, 10)}
                 </span>
               )}
             </div>
-            <h2 className="headline mt-1.5 text-xl text-ink sm:text-2xl">
-              {name.trim() || "Add your name"}
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-2">
+            <p className="mt-0.5 truncate text-xs text-ink-2 sm:max-w-xl">
               {headline ||
-                "Confirm skills, education, or a project below to build a headline grounded in verified details."}
+                "Confirm skills, education, or a project to build your headline."}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-lg border border-[#c7ddf5] bg-[#ffffffcc] px-3 py-2 font-medium text-ink">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="rounded-lg border border-[#c7ddf5] bg-[#ffffffcc] px-2.5 py-1.5 font-medium text-ink">
             <strong className="num text-accent">{confirmedCount}</strong>{" "}
             confirmed
           </span>
           {pendingCount > 0 && (
-            <span className="rounded-lg border border-dashed border-mark/40 bg-[#ffffffcc] px-3 py-2 font-medium text-mark">
+            <span className="rounded-lg border border-dashed border-mark/40 bg-[#ffffffcc] px-2.5 py-1.5 font-medium text-mark">
               <strong className="num">{pendingCount}</strong> pending review
             </span>
           )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#cde0f6] pt-3 text-xs text-ink-2">
-        {roles.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-ink-3">Target roles:</span>
-            {roles.map((role) => (
-              <span
-                key={role}
-                className="rounded-full bg-[#ffffffcc] px-2.5 py-1 font-medium text-ink"
-              >
-                {role}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-ink-3">No target roles selected yet</span>
-        )}
-        {locationSummary && (
-          <>
-            <span aria-hidden className="text-ink-3">
-              •
+      {(roles.length > 0 || locationSummary || isReadOnlySample) && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#cde0f6] pt-2 text-xs text-ink-2">
+          {roles.map((role) => (
+            <span
+              key={role}
+              className="rounded-full bg-[#ffffffcc] px-2 py-0.5 font-medium text-ink"
+            >
+              {role}
             </span>
-            <span className="font-medium text-ink-2">{locationSummary}</span>
-          </>
-        )}
-        {isReadOnlySample && (
-          <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-ink-3">
-            <Lock aria-hidden className="size-3.5" />
-            Catalog sample stays unchanged
-          </span>
-        )}
-      </div>
+          ))}
+          {locationSummary && (
+            <span className="text-ink-2">
+              {roles.length > 0 ? "· " : ""}
+              {locationSummary}
+            </span>
+          )}
+          {isReadOnlySample && (
+            <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-ink-3">
+              <Lock aria-hidden className="size-3" />
+              Read-only preset
+            </span>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
 export function SectionCard({
   id,
-  eyebrow,
   title,
   description,
   icon,
@@ -216,7 +210,7 @@ export function SectionCard({
   children,
 }: {
   id?: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   icon?: ReactNode;
@@ -224,21 +218,20 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="workspace-panel scroll-mt-24">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink-3">
-            {icon}
-            <span className="eyebrow">{eyebrow}</span>
-          </div>
-          <h2 className="headline mt-1 text-lg text-ink sm:text-xl">{title}</h2>
-          {description && (
-            <p className="mt-1 max-w-2xl text-sm text-ink-2">{description}</p>
-          )}
+    <section id={id} className="workspace-panel scroll-mt-20 !p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {icon}
+          <h2
+            title={description}
+            className="headline text-base text-ink sm:text-lg"
+          >
+            {title}
+          </h2>
         </div>
         {action}
       </div>
-      <div className="mt-4">{children}</div>
+      <div className="mt-2.5">{children}</div>
     </section>
   );
 }
@@ -330,23 +323,9 @@ export function ProjectSection({
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
-          <p className="font-medium text-ink">No projects added yet</p>
-          <p className="mt-1 text-xs text-ink-3">
-            Even one weekend build, hackathon submission, or open-source fix
-            gives founders concrete proof of how you work.
-          </p>
-          {!disabled && (
-            <button
-              type="button"
-              onClick={openNew}
-              className="btn btn-secondary mt-3 min-h-10 px-3 text-xs"
-            >
-              <Plus aria-hidden className="size-4" />
-              Add your first project
-            </button>
-          )}
-        </div>
+        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
+          No projects added yet.
+        </p>
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => {
@@ -736,14 +715,12 @@ export function ExperienceSection({
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
-          <p className="font-medium text-ink">No work experience listed</p>
-          <p className="mt-1 text-xs text-ink-3">
-            Internships and prior roles are optional. If you have not completed
-            one yet, your projects, skills, and education still carry full
-            matching weight.
-          </p>
-        </div>
+        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
+          <strong className="font-medium text-ink-2">
+            No work experience listed
+          </strong>{" "}
+          — internships are optional.
+        </p>
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => {
@@ -1105,23 +1082,9 @@ export function EducationSection({
       }
     >
       {rows.length === 0 && editingId === null ? (
-        <div className="rounded-xl border border-dashed border-line-strong/60 bg-paper p-5 text-sm text-ink-2">
-          <p className="font-medium text-ink">No education added yet</p>
-          <p className="mt-1 text-xs text-ink-3">
-            Add your degree, institution, and expected graduation year so
-            outreach drafts describe your academic standing accurately.
-          </p>
-          {!disabled && (
-            <button
-              type="button"
-              onClick={openNew}
-              className="btn btn-secondary mt-3 min-h-10 px-3 text-xs"
-            >
-              <Plus aria-hidden className="size-4" />
-              Add degree or school
-            </button>
-          )}
-        </div>
+        <p className="rounded-lg border border-dashed border-line-strong/60 bg-paper px-3.5 py-2.5 text-xs text-ink-3">
+          No education added yet.
+        </p>
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => {
@@ -1448,15 +1411,21 @@ export function ResumeImportSection({
     : "#section-skills";
 
   return (
-    <SectionCard
-      id="section-resume"
-      eyebrow="CV / Resume import"
-      title="Autofill profile sections locally"
-      description="Parsed locally in your browser — raw resume files are never saved, uploaded, or stored in IndexedDB. Imported skills, projects, experience, and education populate directly below as pending review."
-      icon={<Sparkles aria-hidden className="size-4 text-accent" />}
-      action={
+    <section id="section-resume" className="workspace-panel scroll-mt-20 !p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="inline-flex items-center gap-2">
+            <Sparkles aria-hidden className="size-4 text-accent" />
+            <h2 className="headline text-base text-ink sm:text-lg">
+              Import resume
+            </h2>
+          </span>
+          <span className="text-xs text-ink-3">
+            PDF or TXT · browser-local only, never stored
+          </span>
+        </div>
         <label
-          className={`btn btn-secondary min-h-10 cursor-pointer px-3.5 text-xs sm:text-sm ${
+          className={`btn btn-secondary min-h-9 cursor-pointer px-3 text-xs sm:text-sm ${
             disabled || reading ? "pointer-events-none opacity-50" : ""
           }`}
         >
@@ -1476,35 +1445,29 @@ export function ResumeImportSection({
             className="sr-only"
           />
         </label>
-      }
-    >
+      </div>
+
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+          className="mt-2.5 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
         >
           {error}
         </p>
       )}
 
-      {!importSummary ? (
-        <p className="text-xs text-ink-3">
-          Upload a text-based PDF or TXT resume to populate your name, technical
-          skills, project cards, education, and work history automatically for
-          review.
-        </p>
-      ) : (
-        <div className="space-y-4 rounded-xl border border-line bg-paper p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
+      {importSummary && (
+        <div className="mt-3 space-y-2.5 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <h3 className="text-sm font-semibold text-ink">
                 Resume imported
               </h3>
-              <p className="mt-0.5 text-xs text-ink-2">
+              <span className="text-xs text-ink-3">
                 {importSummary.noUsableFacts
-                  ? "Text was extracted, but no structured sections matched automatically. Inspect raw text below or enter your background manually."
-                  : "Review the populated sections below before saving."}
-              </p>
+                  ? "No structured sections matched automatically."
+                  : "Review pending items below before saving."}
+              </span>
             </div>
             <button
               type="button"
@@ -1512,7 +1475,7 @@ export function ResumeImportSection({
                 setReviewedAll(false);
                 onDiscardImport();
               }}
-              className="btn btn-ghost min-h-9 px-2.5 text-xs text-danger hover:bg-danger-soft"
+              className="btn btn-ghost min-h-8 px-2 text-xs text-danger hover:bg-danger-soft"
             >
               Discard imported suggestions
             </button>
@@ -1520,11 +1483,11 @@ export function ResumeImportSection({
 
           <ul
             aria-label="Imported counts"
-            className="grid gap-1.5 text-xs text-ink-2 sm:grid-cols-2"
+            className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2"
           >
             {importSummary.autoFilledName && (
               <li>
-                Display name auto-filled:{" "}
+                Name:{" "}
                 <strong className="text-ink">
                   {importSummary.autoFilledName}
                 </strong>
@@ -1692,10 +1655,9 @@ export function ResumeImportSection({
           </div>
 
           {rawText && (
-            <details className="border-t border-line pt-2.5 text-xs">
+            <details className="border-t border-line pt-2 text-xs">
               <summary className="cursor-pointer font-medium text-ink-3 hover:text-ink">
-                Inspect extracted text (optional diagnostic · kept in memory
-                only)
+                Inspect extracted text (memory only)
               </summary>
               <textarea
                 aria-label="Extracted text"
@@ -1708,6 +1670,6 @@ export function ResumeImportSection({
           )}
         </div>
       )}
-    </SectionCard>
+    </section>
   );
 }

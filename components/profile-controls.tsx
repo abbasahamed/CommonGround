@@ -254,23 +254,24 @@ export function SearchableMultiSelect({
     >
       <label
         htmlFor={id}
+        title={hint}
         className="label flex items-baseline justify-between gap-2"
       >
         <span>{label}</span>
         {values.length > 0 && (
           <span className="num text-[11px] font-medium text-ink-3">
-            {values.length} selected
+            {values.length}
           </span>
         )}
       </label>
       {hint && (
-        <p id={hintId} className="mb-2 text-xs text-ink-3">
+        <span id={hintId} className="sr-only">
           {hint}
-        </p>
+        </span>
       )}
 
       <div
-        className={`rounded-xl border px-3 py-2.5 transition-colors ${
+        className={`rounded-xl border px-2.5 py-1.5 transition-colors ${
           disabled
             ? "border-line bg-paper text-ink-2"
             : open
@@ -424,8 +425,13 @@ export function PendingChipTray({
 }: PendingChipTrayProps) {
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [draftText, setDraftText] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   if (items.length === 0) return null;
+
+  const limit = 12;
+  const visibleItems = expanded ? items : items.slice(0, limit);
+  const hiddenCount = items.length - visibleItems.length;
 
   function commitEdit(original: string) {
     const clean = draftText.trim();
@@ -437,19 +443,28 @@ export function PendingChipTray({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-dashed border-line-strong/80 bg-paper p-3">
+    <div className="mt-2.5 rounded-xl border border-dashed border-line-strong/80 bg-paper px-3 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-mark">
-          Extracted {categoryLabel.toLowerCase()} awaiting confirmation (
-          {items.length})
+          Pending {categoryLabel.toLowerCase()} ({items.length})
+          <span className="ml-2 font-normal text-ink-3">
+            Hidden from drafts until confirmed
+          </span>
         </p>
+        {items.length > limit && (
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="text-xs font-semibold text-accent underline underline-offset-2 hover:text-ink"
+          >
+            {expanded
+              ? "Show fewer"
+              : `Show all ${items.length} (${hiddenCount} more)`}
+          </button>
+        )}
       </div>
-      <p className="mt-0.5 text-xs text-ink-3">
-        Pending items stay excluded from founder emails until you review and
-        confirm them.
-      </p>
-      <ul className="mt-2.5 flex flex-wrap gap-2">
-        {items.map((item) => {
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {visibleItems.map((item) => {
           if (editingItem === item) {
             return (
               <li

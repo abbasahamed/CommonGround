@@ -158,11 +158,10 @@ export function WorkspaceScreen() {
       {/* Next-action banner + catalog count */}
       <section aria-labelledby="next-step" className="workspace-next">
         <div>
-          <p className="eyebrow mb-2">Your next step</p>
-          <h2 id="next-step" className="headline text-3xl">
+          <h2 id="next-step" className="headline text-2xl sm:text-3xl">
             {nextAction.heading}
           </h2>
-          <p className="mt-2 max-w-[48ch] text-sm text-ink-2">
+          <p className="mt-1.5 max-w-[48ch] text-sm text-ink-2">
             {nextAction.copy}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">

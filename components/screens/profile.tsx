@@ -924,86 +924,66 @@ export function ProfileScreen() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        eyebrow="Profile & Evidence"
         title="Candidate profile"
-        lede="Build a factual profile for founder matching and outreach. Confirmed details ground rankings and introductions; pending resume suggestions never enter drafts until reviewed."
+        lede="Local-first profile for matching and outreach."
+        actions={
+          <div
+            role="radiogroup"
+            aria-label="Profile selector"
+            className="flex flex-wrap gap-1.5"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selectedId === PERSONAL_ID}
+              onClick={() => selectProfile(PERSONAL_ID)}
+              className={`btn min-h-9 px-3 text-xs ${
+                selectedId === PERSONAL_ID ? "btn-primary" : "btn-secondary"
+              }`}
+            >
+              <UserCheck aria-hidden className="size-3.5" />
+              Personal profile
+            </button>
+            {sampleCandidates.map((sample) => {
+              const active = selectedId === sample.id;
+              const shortName = shortSampleLabel(sample.displayName);
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => selectProfile(sample.id)}
+                  className={`btn min-h-9 px-2.5 text-xs ${
+                    active ? "btn-primary" : "btn-secondary"
+                  }`}
+                >
+                  Sample: {shortName}
+                </button>
+              );
+            })}
+          </div>
+        }
       />
 
       {loading ? (
-        <Loading label="Loading your profile from local storage…" />
+        <Loading label="Loading your profile…" />
       ) : (
-        <div className="mt-6 space-y-5 pb-24 sm:pb-12">
-          {/* Active workspace selector */}
-          <section
-            aria-label="Profile workspace selector"
-            className="workspace-panel"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Active workspace</p>
-                <p className="mt-0.5 text-sm text-ink-2">
-                  {readOnly
-                    ? "Previewing a read-only catalog preset. Switch to Personal profile to customize your own background."
-                    : stored
-                      ? `Editing your personal profile (revision ${stored.revision}).`
-                      : "New personal profile — fill in your details below or import a resume."}
-                </p>
-              </div>
-              <div
-                role="radiogroup"
-                aria-label="Profile selector"
-                className="flex flex-wrap gap-2"
+        <div className="mt-4 space-y-3.5 pb-24 sm:pb-10">
+          {readOnly && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-2 text-xs text-ink-2">
+              <span>
+                Read-only sample preset ({catalog.founders.length} founders).
+              </span>
+              <button
+                type="button"
+                onClick={() => selectProfile(PERSONAL_ID)}
+                className="font-semibold text-accent underline underline-offset-2 hover:text-ink"
               >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedId === PERSONAL_ID}
-                  onClick={() => selectProfile(PERSONAL_ID)}
-                  className={`btn min-h-10 px-3.5 text-xs sm:text-sm ${
-                    selectedId === PERSONAL_ID ? "btn-primary" : "btn-secondary"
-                  }`}
-                >
-                  <UserCheck aria-hidden className="size-4" />
-                  Personal profile
-                </button>
-                {sampleCandidates.map((sample) => {
-                  const active = selectedId === sample.id;
-                  const shortName = shortSampleLabel(sample.displayName);
-                  return (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => selectProfile(sample.id)}
-                      className={`btn min-h-10 px-3 text-xs ${
-                        active ? "btn-primary" : "btn-secondary"
-                      }`}
-                    >
-                      Sample: {shortName}
-                    </button>
-                  );
-                })}
-              </div>
+                Switch to Personal profile
+              </button>
             </div>
-
-            {readOnly && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-xs text-ink-2">
-                <span>
-                  Synthetic samples demonstrate matching across{" "}
-                  {catalog.founders.length} founders and stay locked to preserve
-                  clean evaluation baselines.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => selectProfile(PERSONAL_ID)}
-                  className="font-semibold text-accent underline underline-offset-2 hover:text-ink"
-                >
-                  Switch to Personal profile
-                </button>
-              </div>
-            )}
-          </section>
+          )}
 
           {/* Profile Overview */}
           <ProfileOverviewCard
@@ -1017,31 +997,6 @@ export function ProfileScreen() {
             pendingCount={totalPending}
             isReadOnlySample={readOnly}
           />
-
-          {/* Compact section jump pills */}
-          <nav
-            aria-label="Profile sections"
-            className="flex flex-wrap gap-1.5 text-xs"
-          >
-            {[
-              { href: "#section-resume", label: "Resume import" },
-              { href: "#section-preferences", label: "Preferences" },
-              { href: "#section-skills", label: "Skills" },
-              { href: "#section-projects", label: "Projects" },
-              { href: "#section-experience", label: "Experience" },
-              { href: "#section-education", label: "Education" },
-              { href: "#section-interests", label: "Interests" },
-              ...(!readOnly ? [{ href: "#section-save", label: "Save" }] : []),
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
 
           {error && (
             <ErrorNotice error={{ code: "invalid_input", message: error }} />
@@ -1168,15 +1123,14 @@ export function ProfileScreen() {
           {/* Identity & Career Preferences */}
           <SectionCard
             id="section-preferences"
-            eyebrow="Identity & Preferences"
-            title="Targeting & outreach preferences"
-            description="Your display name, target roles, industries, and preferred work setup guide founder recommendations and ranking weights."
+            title="Preferences"
+            description="Target roles, industries, cities, and introduction goal."
             icon={
               <SlidersHorizontal aria-hidden className="size-4 text-accent" />
             }
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
                 <label htmlFor="candidate-name" className="label">
                   Display name
                 </label>
@@ -1192,57 +1146,14 @@ export function ProfileScreen() {
                       displayName: e.target.value,
                     }))
                   }
-                  className="field max-w-md text-sm"
+                  className="field text-sm"
                 />
               </div>
-
-              <SearchableMultiSelect
-                id="desired-roles"
-                label="Desired roles"
-                hint="Select one or more roles you are targeting, or type your own."
-                values={form.roles}
-                options={ROLE_OPTIONS}
-                placeholder="Search roles (e.g. Frontend Engineer, Platform Engineer)…"
-                disabled={readOnly}
-                chipTone="accent"
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, roles: next }))
-                }
-              />
-
-              <SearchableMultiSelect
-                id="industries"
-                label="Industries"
-                hint="Pick the sectors where you want to explore early-stage teams."
-                values={form.industries}
-                options={INDUSTRY_OPTIONS}
-                placeholder="Search industries (e.g. Cloud Infrastructure, Developer Tools)…"
-                disabled={readOnly}
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, industries: next }))
-                }
-              />
-
-              <SearchableMultiSelect
-                id="preferred-cities"
-                label="Preferred cities"
-                hint="Add one or more locations you can work from or relocate to."
-                values={form.cities}
-                options={CITY_OPTIONS}
-                placeholder="Search cities (e.g. Chennai, Bengaluru)…"
-                disabled={readOnly}
-                onChange={(next) =>
-                  setForm((prev) => ({ ...prev, cities: next }))
-                }
-              />
 
               <div>
                 <label htmlFor="outreach-goal" className="label">
                   Introduction goal
                 </label>
-                <p className="mb-2 text-xs text-ink-3">
-                  Shapes how your outreach ask is framed in Email Studio.
-                </p>
                 <select
                   id="outreach-goal"
                   disabled={readOnly}
@@ -1267,8 +1178,48 @@ export function ProfileScreen() {
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink">
+              <SearchableMultiSelect
+                id="desired-roles"
+                label="Desired roles"
+                hint="Select one or more target roles, or type your own."
+                values={form.roles}
+                options={ROLE_OPTIONS}
+                placeholder="Search roles (e.g. Frontend Engineer)…"
+                disabled={readOnly}
+                chipTone="accent"
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, roles: next }))
+                }
+              />
+
+              <SearchableMultiSelect
+                id="industries"
+                label="Industries"
+                hint="Select sectors to prioritize."
+                values={form.industries}
+                options={INDUSTRY_OPTIONS}
+                placeholder="Search industries (e.g. Developer Tools)…"
+                disabled={readOnly}
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, industries: next }))
+                }
+              />
+
+              <SearchableMultiSelect
+                id="preferred-cities"
+                label="Preferred cities"
+                hint="Add locations you can work from or relocate to."
+                values={form.cities}
+                options={CITY_OPTIONS}
+                placeholder="Search cities (e.g. Chennai, Bengaluru)…"
+                disabled={readOnly}
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, cities: next }))
+                }
+              />
+
+              <div className="flex items-end">
+                <label className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink">
                   <input
                     type="checkbox"
                     disabled={readOnly}
@@ -1286,8 +1237,7 @@ export function ProfileScreen() {
                       Prefer remote work
                     </strong>
                     <span className="block text-xs text-ink-3">
-                      Include remote-friendly teams alongside your preferred
-                      cities.
+                      Include remote-friendly teams
                     </span>
                   </span>
                 </label>
@@ -1298,18 +1248,17 @@ export function ProfileScreen() {
           {/* Skills */}
           <SectionCard
             id="section-skills"
-            eyebrow="Skills & Stack"
             title="Technical skills"
-            description="Keep canonical languages, frameworks, and infrastructure tools crisp. Confirmed skills power technical alignment in ranking and drafts."
+            description="Confirmed skills power technical matching; pending CV suggestions stay excluded until confirmed."
             icon={<Wrench aria-hidden className="size-4 text-accent" />}
           >
             <SearchableMultiSelect
               id="skills-input"
               label="Confirmed skills"
-              hint="Press Enter or click a suggestion to add. Canonical casing (like TypeScript, C++, Next.js) is preserved automatically."
+              hint="Press Enter or pick a suggestion to add."
               values={form.confirmedSkills}
               options={SKILL_OPTIONS}
-              placeholder="Add a skill (e.g. Python, TypeScript, React, Git)…"
+              placeholder="Add skill (e.g. Python, TypeScript, React, Git)…"
               disabled={readOnly}
               formatValue={formatSkillLabel}
               chipTone="accent"
@@ -1339,34 +1288,34 @@ export function ProfileScreen() {
             onRemove={(id) => removeRow("projects", id)}
           />
 
-          {/* Experience */}
-          <ExperienceSection
-            rows={form.experience}
-            disabled={readOnly}
-            onSave={(summary, confirmed, existingId) =>
-              upsertRow("experience", summary, confirmed, existingId)
-            }
-            onToggleConfirm={(id) => toggleRowConfirm("experience", id)}
-            onRemove={(id) => removeRow("experience", id)}
-          />
+          {/* Experience & Education side-by-side on desktop */}
+          <div className="grid gap-3.5 lg:grid-cols-2">
+            <ExperienceSection
+              rows={form.experience}
+              disabled={readOnly}
+              onSave={(summary, confirmed, existingId) =>
+                upsertRow("experience", summary, confirmed, existingId)
+              }
+              onToggleConfirm={(id) => toggleRowConfirm("experience", id)}
+              onRemove={(id) => removeRow("experience", id)}
+            />
 
-          {/* Education */}
-          <EducationSection
-            rows={form.education}
-            disabled={readOnly}
-            onSave={(summary, confirmed, existingId) =>
-              upsertRow("education", summary, confirmed, existingId)
-            }
-            onToggleConfirm={(id) => toggleRowConfirm("education", id)}
-            onRemove={(id) => removeRow("education", id)}
-          />
+            <EducationSection
+              rows={form.education}
+              disabled={readOnly}
+              onSave={(summary, confirmed, existingId) =>
+                upsertRow("education", summary, confirmed, existingId)
+              }
+              onToggleConfirm={(id) => toggleRowConfirm("education", id)}
+              onRemove={(id) => removeRow("education", id)}
+            />
+          </div>
 
           {/* Interests */}
           <SectionCard
             id="section-interests"
-            eyebrow="Interests"
-            title="Engineering & domain curiosity"
-            description="Themes and problem spaces you genuinely care about exploring with early teams."
+            title="Interests"
+            description="Themes and engineering spaces you want to explore."
             icon={<Lightbulb aria-hidden className="size-4 text-accent" />}
           >
             <SearchableMultiSelect
@@ -1396,27 +1345,21 @@ export function ProfileScreen() {
             <section
               id="section-save"
               aria-label="Profile save controls"
-              className="workspace-panel scroll-mt-24 border-line-strong/50"
+              className="workspace-panel scroll-mt-20 border-line-strong/50 !p-3.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Status tone={isDirty ? "neutral" : "good"}>
-                      {isDirty ? "Unsaved changes" : "All changes saved"}
-                    </Status>
-                    {stored && (
-                      <span className="num text-xs text-ink-3">
-                        rev {stored.revision}
-                      </span>
-                    )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Status tone={isDirty ? "neutral" : "good"}>
+                    {isDirty ? "Unsaved changes" : "All changes saved"}
+                  </Status>
+                  {stored && (
                     <span className="num text-xs text-ink-3">
-                      {totalConfirmed} confirmed · {totalPending} pending
+                      rev {stored.revision}
                     </span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-2">
-                    Saved locally in browser IndexedDB. Once saved, open
-                    discovery to rank matching founders.
-                  </p>
+                  )}
+                  <span className="num text-xs text-ink-3">
+                    {totalConfirmed} confirmed · {totalPending} pending
+                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
