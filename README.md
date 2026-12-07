@@ -40,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-For production static verification and local E2E testing:
+For production static verification and local E2E testing (`138` unit tests including `24` catalog checks, `51` Playwright E2E tests, and `13` static routes):
 
 ```sh
 npm run typecheck
