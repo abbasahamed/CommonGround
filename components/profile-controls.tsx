@@ -411,7 +411,6 @@ type PendingChipTrayProps = {
   onConfirm: (item: string) => void;
   onEdit?: (oldItem: string, nextItem: string) => void;
   onDismiss: (item: string) => void;
-  onConfirmAll?: () => void;
   disabled?: boolean;
 };
 
@@ -421,7 +420,6 @@ export function PendingChipTray({
   onConfirm,
   onEdit,
   onDismiss,
-  onConfirmAll,
   disabled = false,
 }: PendingChipTrayProps) {
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -445,15 +443,6 @@ export function PendingChipTray({
           Extracted {categoryLabel.toLowerCase()} awaiting confirmation (
           {items.length})
         </p>
-        {onConfirmAll && items.length > 1 && !disabled && (
-          <button
-            type="button"
-            onClick={onConfirmAll}
-            className="text-xs font-semibold text-accent underline underline-offset-2 hover:text-ink"
-          >
-            Confirm all {items.length}
-          </button>
-        )}
       </div>
       <p className="mt-0.5 text-xs text-ink-3">
         Pending items stay excluded from founder emails until you review and

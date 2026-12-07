@@ -734,16 +734,6 @@ export function ProfileScreen() {
     }));
   }
 
-  function confirmAllPendingSkills() {
-    setForm((prev) => {
-      let next = [...prev.confirmedSkills];
-      for (const skill of prev.pendingSkills) {
-        next = addUniqueChip(next, skill, formatSkillLabel).items;
-      }
-      return { ...prev, confirmedSkills: next, pendingSkills: [] };
-    });
-  }
-
   function confirmInterest(interest: string) {
     setForm((prev) => ({
       ...prev,
@@ -1335,7 +1325,6 @@ export function ProfileScreen() {
               onConfirm={confirmSkill}
               onEdit={editPendingSkill}
               onDismiss={dismissPendingSkill}
-              onConfirmAll={confirmAllPendingSkills}
             />
           </SectionCard>
 

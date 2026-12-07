@@ -75,9 +75,12 @@ const curatedSkillCasing = new Map<string, string>([
   ["html5", "HTML"],
   ["css", "CSS"],
   ["css3", "CSS"],
+  ["kotlin", "Kotlin"],
+  ["sqlite", "SQLite"],
   ["react", "React"],
   ["reactjs", "React"],
   ["react.js", "React"],
+  ["react router", "React Router"],
   ["next.js", "Next.js"],
   ["nextjs", "Next.js"],
   ["node.js", "Node.js"],
@@ -86,6 +89,23 @@ const curatedSkillCasing = new Map<string, string>([
   ["express.js", "Express.js"],
   ["expressjs", "Express.js"],
   ["fastapi", "FastAPI"],
+  ["socket.io", "Socket.IO"],
+  ["socketio", "Socket.IO"],
+  ["prisma", "Prisma"],
+  ["supabase", "Supabase"],
+  ["supabase auth", "Supabase Auth"],
+  ["row-level security", "Row-Level Security"],
+  ["rls", "Row-Level Security"],
+  ["android", "Android"],
+  ["jetpack compose", "Jetpack Compose"],
+  ["material 3", "Material 3"],
+  ["material design 3", "Material 3"],
+  ["room", "Room"],
+  ["workmanager", "WorkManager"],
+  ["health connect", "Health Connect"],
+  ["junit", "JUnit"],
+  ["compose ui tests", "Compose UI tests"],
+  ["eslint", "ESLint"],
   ["docker", "Docker"],
   ["kubernetes", "Kubernetes"],
   ["k8s", "Kubernetes"],
@@ -95,12 +115,20 @@ const curatedSkillCasing = new Map<string, string>([
   ["vercel", "Vercel"],
   ["git", "Git"],
   ["github", "GitHub"],
+  ["github actions", "GitHub Actions"],
+  ["gradle", "Gradle"],
+  ["npm", "npm"],
   ["playwright", "Playwright"],
   ["vitest", "Vitest"],
   ["vite", "Vite"],
   ["figma", "Figma"],
   ["vs code", "VS Code"],
   ["vscode", "VS Code"],
+  ["claude code", "Claude Code"],
+  ["openai codex", "OpenAI Codex"],
+  ["google antigravity", "Google Antigravity"],
+  ["chatgpt", "ChatGPT"],
+  ["gemini", "Gemini"],
   ["opentelemetry", "OpenTelemetry"],
   ["otel", "OpenTelemetry"],
   ["postgresql", "PostgreSQL"],
@@ -181,8 +209,10 @@ const baseSkills = [
 ];
 
 export function formatSkillLabel(raw: string): string {
-  const trimmed = raw.trim().replace(/\s+/g, " ");
+  const trimmed = raw.trim().replace(/\.+$/, "").replace(/\s+/g, " ");
   if (!trimmed) return "";
+  const reactVersion = trimmed.match(/^react\s+(?:1[6-9]|2\d)$/i);
+  if (reactVersion) return "React";
   return curatedSkillCasing.get(trimmed.toLowerCase()) ?? trimmed;
 }
 

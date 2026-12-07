@@ -39,23 +39,23 @@ const sectionPatterns: Record<InternalSection, RegExp> = {
   education:
     /^(?:education|academics|academic\s+background|educational\s+background|qualifications|academic\s+qualifications|coursework(?:\s+&\s+education)?)$/i,
   employers:
-    /^(?:experience|work\s+experience|professional\s+experience|employment|employment\s+history|internships?|internship\s+experience|work\s+history|relevant\s+experience|industry\s+experience)$/i,
+    /^(?:experience|work\s+experience|professional\s+experience|employment|employment\s+history|internships?|internship\s+experience|work\s+history|relevant\s+experience|industry\s+experience|career\s+history)$/i,
   skills:
-    /^(?:skills|technical\s+skills|core\s+skills|key\s+skills|skills\s*(?:&|and)\s*tools|technical\s+skills\s*(?:&|and)\s*tools|technologies|core\s+technologies|tech\s+stack|technical\s+stack|stack|programming\s+languages|languages\s*(?:&|and)\s*frameworks|frameworks(?:\s*(?:&|and)\s*libraries)?|tools(?:\s*(?:&|and)\s*platforms)?|cloud\s*(?:&|and)\s*devops|developer\s+tools|technical\s+proficiencies|core\s+competencies)$/i,
+    /^(?:skills|technical\s+skills|core\s+skills|key\s+skills|skills\s*(?:&|and)\s*tools|technical\s+skills\s*(?:&|and)\s*tools|skills\s+and\s+technologies|technologies|core\s+technologies|tech\s+stack|technical\s+stack|stack|programming\s+languages|languages\s*(?:&|and)\s*frameworks|frameworks(?:\s*(?:&|and)\s*libraries)?|tools(?:\s*(?:&|and)\s*(?:platforms|deployment))?|cloud\s*(?:&|and)\s*devops|developer\s+tools|technical\s+proficiencies|core\s+competencies)$/i,
   interests:
     /^(?:interests|areas\s+of\s+interest|technical\s+interests|activities|hobbies|interests\s+and\s+activities|extracurriculars|extracurricular\s+activities)$/i,
   projects:
-    /^(?:projects|personal\s+projects|selected\s+projects|key\s+projects|notable\s+projects|academic\s+projects|technical\s+projects|side\s+projects|open[- ]source(?:\s+projects)?|featured\s+projects)$/i,
+    /^(?:projects|relevant\s+projects|personal\s+projects|selected\s+projects|key\s+projects|notable\s+projects|academic\s+projects|technical\s+projects|side\s+projects|open[- ]source(?:\s+projects)?|featured\s+projects|project\s+experience|software\s+projects|engineering\s+projects|capstone\s+projects)$/i,
   achievements:
     /^(?:achievements|awards|accomplishments|honors(?:\s*(?:&|and)\s*awards)?)$/i,
   summary:
     /^(?:summary|professional\s+summary|career\s+summary|executive\s+summary|profile|candidate\s+profile|about|about\s+me|bio|overview|objective|career\s+objective)$/i,
   ignored:
-    /^(?:certifications?|certificates?|licenses?|references|contact(?:\s+details|\s+information)?|publications?|talks|volunteering|spoken\s+languages|human\s+languages|declaration)$/i,
+    /^(?:certifications?|certificates?|licenses?|references|contact(?:\s+details|\s+information)?|publications?|talks|volunteering|spoken\s+languages|human\s+languages|declaration|relevant\s+coursework|coursework|extracurricular|leadership|hackathons|competitions|additional\s+information)$/i,
 };
 
 const skillSubLabels =
-  /^(?:programming\s+languages|languages|frontend(?:\s+&\s+ui)?|backend|cloud(?:\s*(?:&|and)\s*devops)?|devops|databases?|data\s+stores?|tools|frameworks(?:\s*(?:&|and)\s*libraries)?|libraries|testing|infrastructure|observability|cs\s+fundamentals|core\s+cs|concepts|platforms|other)\s*:\s*/i;
+  /^(?:programming\s+languages|languages|web\s+development|mobile\s+development|frontend(?:\s*(?:&|and)\s*ui)?|backend(?:\s*(?:&|and)\s*data)?|cloud(?:\s*(?:&|and)\s*devops)?|devops|databases?|data\s+stores?|testing(?:\s*(?:&|and)\s*quality)?|tools(?:\s*(?:&|and)\s*deployment)?|frameworks(?:\s*(?:&|and)\s*libraries)?|libraries|infrastructure|observability|cs\s+fundamentals|core\s+cs|concepts|platforms|other)\s*:\s*/i;
 
 const contactRegex = /@|(?:\+?\d[\d ()-]{8,}\d)/i;
 const nameRegex =
@@ -123,6 +123,9 @@ type IndexedLine = {
   url?: string;
 };
 
+const BARE_HOST_URL =
+  /\b(?:github\.com|gitlab\.com|bitbucket\.org|linkedin\.com)\/[^\s)>\]"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:vercel\.app|netlify\.app|github\.io|pages\.dev|render\.com|fly\.dev|herokuapp\.com)(?:\/[^\s)>\]"']*)?/gi;
+
 function stripUrls(value: string): string {
   return value
     .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, "$1")
@@ -132,6 +135,11 @@ function stripUrls(value: string): string {
     )
     .replace(/https?:\/\/[^\s)>]+/gi, "")
     .replace(/\bwww\.[^\s)>]+/gi, "")
+    .replace(BARE_HOST_URL, "")
+    .replace(
+      /^(?:live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url|github|source|website|link)\s*:\s*$/gi,
+      "",
+    )
     .replace(
       /(?:[—–|,-]\s*|\b)(?:live(?:\s+demo)?|available\s+at|repo(?:sitory)?|demo|url|github|source)\s*(?::|\bat\b)?\s*$/gi,
       "",
@@ -144,9 +152,13 @@ function stripUrls(value: string): string {
 }
 
 function extractFirstUrl(value: string): string | undefined {
-  const match = value.match(/https:\/\/[^\s)>\]"']+/i);
-  if (!match) return undefined;
-  return match[0].replace(/[.,;]+$/, "");
+  const full = value.match(/https:\/\/[^\s)>\]"']+/i);
+  if (full) return full[0].replace(/[.,;]+$/, "");
+  const bare = value.match(BARE_HOST_URL);
+  if (bare && bare[0]) {
+    return `https://${bare[0].replace(/[.,;]+$/, "")}`;
+  }
+  return undefined;
 }
 
 function normalizeHeadingCandidate(value: string): string {
@@ -165,16 +177,27 @@ function detectSection(
   const normalized = normalizeHeadingCandidate(cleanedLine);
   if (!normalized) return {};
 
+  // Check whole-line heading first (always terminates prior section cleanly)
+  for (const key of Object.keys(sectionPatterns) as InternalSection[]) {
+    if (sectionPatterns[key].test(normalized)) {
+      return { section: key };
+    }
+  }
+
   // Do not confuse skill category labels inside Skills as leaving the section
   if (activeSection === "skills" && skillSubLabels.test(normalized)) {
     return {};
   }
 
-  // Check whole-line heading first
-  for (const key of Object.keys(sectionPatterns) as InternalSection[]) {
-    if (sectionPatterns[key].test(normalized)) {
-      return { section: key };
-    }
+  // Unknown multi-word ALL-CAPS heading inside an active section terminates extraction conservatively
+  if (
+    activeSection &&
+    /^[A-Z][A-Z0-9\s&/+-]{3,48}$/.test(normalized) &&
+    !/[,;()]/.test(normalized) &&
+    normalized.split(/\s+/).length >= 2 &&
+    !KNOWN_TECH_TERMS.has(normalized.toLowerCase())
+  ) {
+    return { section: "ignored" };
   }
 
   // Check Heading: inline rest (only if before ':' is short & matches a known section)
@@ -239,9 +262,211 @@ function normalizeCandidateName(raw: string): string | undefined {
   return candidate;
 }
 
+const PROSE_CONNECTOR_WORDS =
+  /\b(?:with|including|covering|before|after|using|enforced|built|tested|deployed|implemented|released|reusable|combinations|attendance|verification|scripts)\b/i;
+
+const GENERIC_UMBRELLA_NOUNS =
+  /^(?:ai\s+coding\s+agents|coding\s+agents|agents|tools|databases|frameworks|libraries|platforms|services|languages|technologies|cloud)$/i;
+
+const LOWERCASE_KNOWN_SKILLS = new Set([
+  "git",
+  "npm",
+  "pnpm",
+  "yarn",
+  "python",
+  "typescript",
+  "javascript",
+  "kotlin",
+  "rust",
+  "go",
+  "golang",
+  "sql",
+  "sqlite",
+  "linux",
+  "docker",
+  "kubernetes",
+  "react",
+  "next.js",
+  "node.js",
+  "express",
+  "express.js",
+  "prisma",
+  "postgresql",
+  "postgres",
+  "mongodb",
+  "redis",
+  "graphql",
+  "playwright",
+  "vitest",
+  "vite",
+  "eslint",
+  "gradle",
+  "vercel",
+  "figma",
+  "supabase",
+  "tailwind css",
+]);
+
+function stripSkillCategoryPrefix(value: string): string {
+  const knownStripped = value.replace(skillSubLabels, "");
+  if (knownStripped !== value) return knownStripped.trim();
+
+  const genericCat = value.match(/^([A-Za-z][A-Za-z0-9 &/+-]{1,34}):\s*(.+)$/);
+  if (!genericCat) return value.trim();
+  const label = genericCat[1].trim();
+  const rest = genericCat[2].trim();
+  if (
+    label.split(/\s+/).length <= 4 &&
+    !/^(?:http|https|github|live|demo|repo|website|link|project|outcome|result)$/i.test(
+      label,
+    ) &&
+    rest.length > 0
+  ) {
+    return rest;
+  }
+  return value.trim();
+}
+
+function hasBalancedParens(value: string): boolean {
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    else if (ch === ")") {
+      depth--;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+function splitTopLevelSkillList(value: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === "(") {
+      depth++;
+      current += ch;
+    } else if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (depth === 0 && /[,;|•●▪·]/.test(ch)) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function isValidSkillCandidate(tok: string): boolean {
+  if (!tok || !hasBalancedParens(tok)) return false;
+  if (contactRegex.test(tok) || /\d{4}/.test(tok)) return false;
+  if (
+    new RegExp(BARE_HOST_URL.source, "i").test(tok) ||
+    /\b(?:github\s*:|live\s+demo\s*:|https?:|www\.)/i.test(tok)
+  ) {
+    return false;
+  }
+  if (!/[\p{L}+#]/u.test(tok)) return false;
+  if (/^(?:present|current|ongoing|etc|other|others|none|n\/a)$/i.test(tok)) {
+    return false;
+  }
+  if (ACTION_VERB_LEAD.test(tok) || PROSE_CONNECTOR_WORDS.test(tok)) {
+    return false;
+  }
+  const words = tok.split(/\s+/);
+  if (words.length > 4) return false;
+  if (/[.!?]$/.test(tok) && words.length > 2) return false;
+
+  // Reject single isolated lowercase prose words (marks, timetable, fees, release) unless known lowercase tech (npm, git, etc.)
+  const lower = tok.toLowerCase();
+  if (
+    words.length === 1 &&
+    /^[a-z-]+$/.test(tok) &&
+    !LOWERCASE_KNOWN_SKILLS.has(lower) &&
+    !KNOWN_TECH_TERMS.has(lower)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function expandParentheticalSkill(rawTok: string): string[] {
+  const tok = rawTok
+    .trim()
+    .replace(/^and\s+/i, "")
+    .replace(/\.$/, "")
+    .trim();
+  if (!tok || !hasBalancedParens(tok)) return [];
+
+  const parenMatch = tok.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+  if (!parenMatch) {
+    return isValidSkillCandidate(tok) ? [formatSkillLabel(tok)] : [];
+  }
+
+  const main = parenMatch[1].trim();
+  const inner = parenMatch[2].trim();
+
+  // Strip pure proficiency qualifiers
+  if (
+    /^(?:proficient|intermediate|beginner|basic|fluent|native|working knowledge|familiar)$/i.test(
+      inner,
+    )
+  ) {
+    return isValidSkillCandidate(main) ? [formatSkillLabel(main)] : [];
+  }
+
+  // Generic umbrella phrase + explicit tool list: "AI coding agents (Claude Code, OpenAI Codex, ...)"
+  if (GENERIC_UMBRELLA_NOUNS.test(main)) {
+    return inner
+      .split(",")
+      .map((p) => p.trim())
+      .filter((p) => isValidSkillCandidate(p))
+      .map((p) => formatSkillLabel(p));
+  }
+
+  // Prose explanation inside parens: "Playwright (browser verification scripts)" -> "Playwright"
+  if (
+    !inner.includes(",") &&
+    (PROSE_CONNECTOR_WORDS.test(inner) ||
+      /^(?:for|used|version|v\d)/i.test(inner) ||
+      inner.split(/\s+/).every((w) => /^[a-z]+$/.test(w)))
+  ) {
+    return isValidSkillCandidate(main) ? [formatSkillLabel(main)] : [];
+  }
+
+  // Specific tech + sub-capabilities: "Supabase (Auth, Row-Level Security)"
+  const out: string[] = [];
+  if (isValidSkillCandidate(main)) {
+    out.push(formatSkillLabel(main));
+  }
+  const innerParts = inner
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  for (const part of innerParts) {
+    if (!isValidSkillCandidate(part)) continue;
+    const isStandaloneCompound =
+      part.includes("-") ||
+      part.split(/\s+/).length >= 2 ||
+      KNOWN_TECH_TERMS.has(part.toLowerCase()) ||
+      LOWERCASE_KNOWN_SKILLS.has(part.toLowerCase());
+    if (isStandaloneCompound) {
+      out.push(formatSkillLabel(part));
+    } else if (main.split(/\s+/).length <= 2) {
+      out.push(formatSkillLabel(`${main} ${part}`));
+    } else {
+      out.push(formatSkillLabel(part));
+    }
+  }
+  return out;
+}
+
 function parseSkillsChunk(value: string): string[] {
-  const stripped = value
-    .replace(skillSubLabels, "")
+  const stripped = stripSkillCategoryPrefix(value)
     .replace(
       /\((?:proficient|intermediate|beginner|basic|fluent|native|working knowledge|familiar)\)/gi,
       "",
@@ -249,41 +474,32 @@ function parseSkillsChunk(value: string): string[] {
     .trim();
   if (!stripped || NEGATIVE_EXPERIENCE.test(stripped)) return [];
 
-  // Expand "Tailwind CSS & HTML" -> split cleanly ONLY if comma/pipe/bullet list OR explicit & between 2 short skills?
-  // Note: preserve "Cloud & DevOps" or "REST APIs" cleanly; split on commas, semicolons, pipes, bullets.
-  const rawTokens = stripped.split(/[,;|•●▪·]/);
-  const out: string[] = [];
-
-  for (const rawTok of rawTokens) {
-    let tok = rawTok
-      .trim()
-      .replace(/^and\s+/i, "")
-      .replace(/\.$/, "")
-      .trim();
-    if (!tok) continue;
-    // Strip trailing wrapper prefixes like "Tools: " left inside sub-lists
-    tok = tok.replace(skillSubLabels, "").trim();
-    if (!tok || contactRegex.test(tok) || /\d{4}/.test(tok)) continue;
-    if (!/[\p{L}+#]/u.test(tok)) continue;
-    if (/^(?:present|current|ongoing|etc|other|others|none|n\/a)$/i.test(tok)) {
-      continue;
-    }
-    const wordCount = tok.split(/\s+/).length;
-    if (wordCount > 5) continue;
-    // Reject obvious sentence fragments starting with verbs
-    if (ACTION_VERB_LEAD.test(tok)) continue;
-    out.push(formatSkillLabel(tok));
+  // Reject prose sentences / feature bullets before tokenizing
+  const hadCategoryPrefix = stripped !== value.trim();
+  if (ACTION_VERB_LEAD.test(stripped)) return [];
+  if (
+    !hadCategoryPrefix &&
+    stripped.endsWith(".") &&
+    (PROSE_CONNECTOR_WORDS.test(stripped) || stripped.split(/\s+/).length >= 8)
+  ) {
+    return [];
   }
 
+  const rawTokens = splitTopLevelSkillList(stripped);
+  const out: string[] = [];
+  for (const rawTok of rawTokens) {
+    const cleanTok = stripSkillCategoryPrefix(rawTok);
+    out.push(...expandParentheticalSkill(cleanTok));
+  }
   return out;
 }
 
 function isSkillListLine(line: string): boolean {
+  if (/^.{2,50}\s+[—–]\s+/.test(line)) return false;
   if (skillSubLabels.test(line)) return true;
   if (ACTION_VERB_LEAD.test(line)) return false;
   if (line.endsWith(".") && line.split(/\s+/).length > 8) return false;
-  const parts = line
-    .split(/[,;|•·]/)
+  const parts = splitTopLevelSkillList(line)
     .map((s) => s.trim())
     .filter(Boolean);
   if (parts.length < 2) return false;
@@ -301,7 +517,14 @@ function parseProjectEntries(
     (it) =>
       it.isBlank ||
       it.isBullet ||
-      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|link|repo|outcome|impact|result)\s*:/i.test(
+      Boolean(
+        it.url &&
+        /^(?:github|live\s+demo|demo|repo|website|link)\s*:/i.test(it.raw),
+      ) ||
+      (!ACTION_VERB_LEAD.test(it.cleaned) &&
+        /\s+[—–-]\s+/.test(it.cleaned) &&
+        items.some((other) => ACTION_VERB_LEAD.test(other.cleaned))) ||
+      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s+demo|link|repo|outcome|impact|result)\s*:/i.test(
         it.cleaned,
       ) ||
       isSkillListLine(it.cleaned),
@@ -317,7 +540,7 @@ function parseProjectEntries(
       }));
   }
 
-  // Group into project blocks
+  // Group into project blocks with lookahead across blank lines
   const blocks: IndexedLine[][] = [];
   let current: IndexedLine[] = [];
 
@@ -328,16 +551,41 @@ function parseProjectEntries(
     }
   };
 
-  for (const item of items) {
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (item.isBlank) {
-      flush();
+      const nextNonBlank = items.slice(i + 1).find((cand) => !cand.isBlank);
+      if (!nextNonBlank) {
+        flush();
+        continue;
+      }
+      const nextIsProjectMetaOrBody =
+        nextNonBlank.isBullet ||
+        Boolean(nextNonBlank.url && !nextNonBlank.cleaned) ||
+        ACTION_VERB_LEAD.test(nextNonBlank.cleaned) ||
+        /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s*demo|demo|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
+          nextNonBlank.cleaned,
+        ) ||
+        isSkillListLine(nextNonBlank.cleaned);
+
+      const currentHasBodyOrLinks = current.some(
+        (c) =>
+          c.isBullet ||
+          ACTION_VERB_LEAD.test(c.cleaned) ||
+          Boolean(c.url && !c.cleaned) ||
+          isSkillListLine(c.cleaned),
+      );
+
+      if (!nextIsProjectMetaOrBody && currentHasBodyOrLinks) {
+        flush();
+      }
       continue;
     }
 
     const isExplicitMeta =
       item.isBullet ||
       Boolean(item.url && !item.cleaned) ||
-      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live|demo|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
+      /^(?:tech(?:nologies)?|stack|tech\s*stack|tools|github|live\s*demo|demo|link|repo|outcome|impact|result|contribution|role)\s*:/i.test(
         item.cleaned,
       ) ||
       isSkillListLine(item.cleaned);
@@ -348,8 +596,8 @@ function parseProjectEntries(
       !item.isBullet &&
       !isExplicitMeta &&
       current.length > 0 &&
-      lastItem.isBullet &&
       Boolean(lastItem.cleaned) &&
+      (lastItem.isBullet || ACTION_VERB_LEAD.test(lastItem.cleaned)) &&
       !/[.!?]$/.test(lastItem.cleaned) &&
       (/^[a-z(]/.test(item.cleaned) || !hasTitleDash);
 
@@ -364,13 +612,15 @@ function parseProjectEntries(
       !isExplicitMeta &&
       !isContinuation &&
       current.length > 0 &&
-      // Previous block already accumulated content (bullets/tech/desc) AND new line looks like a titled project header
+      /^[A-Z0-9]/.test(item.cleaned) &&
+      !/\.$/.test(item.cleaned) &&
       current.some(
         (c) =>
           c.isBullet ||
+          ACTION_VERB_LEAD.test(c.cleaned) ||
           isSkillListLine(c.cleaned) ||
           Boolean(c.url && !c.cleaned) ||
-          /^(?:tech|stack|github|link|outcome)/i.test(c.cleaned),
+          /^(?:tech|stack|github|live\s+demo|link|outcome)/i.test(c.cleaned),
       ) &&
       (!ACTION_VERB_LEAD.test(item.cleaned) ||
         hasTitleDash ||
@@ -416,9 +666,8 @@ function parseProjectEntries(
     const first = nonEmpty[0];
     let bodyStart = 0;
 
-    if (!first.isBullet) {
+    if (!first.isBullet && !ACTION_VERB_LEAD.test(first.cleaned)) {
       bodyStart = 1;
-      // Strip trailing date tags from title line
       const titleClean = first.cleaned
         .replace(
           /\s*\(?\s*(?:19|20)\d{2}\s*[–-]\s*(?:(?:19|20)\d{2}|Present)\)?$/i,
@@ -434,10 +683,13 @@ function parseProjectEntries(
         technologies.push(...rightSkills);
       }
 
-      name = headerMain.trim();
-      const dashSplit = headerMain.match(/^(.{2,60}?)\s+[—–]\s+(.+)$/);
-      if (dashSplit && bullets.length === 0) {
-        subtitle = dashSplit[2].trim();
+      const dashTech = headerMain.match(/^(.{2,60}?)\s+[—–-]\s+(.+)$/);
+      if (dashTech && isSkillListLine(dashTech[2].trim())) {
+        name = dashTech[1].trim();
+        technologies.push(...parseSkillsChunk(dashTech[2].trim()));
+      } else {
+        name = headerMain.trim();
+        if (dashTech) subtitle = dashTech[2].trim();
       }
     }
 

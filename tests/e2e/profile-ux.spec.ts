@@ -470,4 +470,94 @@ test.describe("Candidate Profile UX correction & second-year student flow", () =
       ),
     ).toEqual([]);
   });
+
+  test("RELEVANT PROJECTS terminates Skills cleanly in real PDF upload without URL, heading, or prose leakage", async ({
+    page,
+  }) => {
+    await page.goto(`${app}/app/profile/`);
+    await page.getByRole("textbox", { name: "Display name" }).waitFor();
+
+    await page
+      .locator("input[type=file]")
+      .setInputFiles(
+        pdfFile([
+          "Aarav Mehta",
+          "Chennai | aarav@example.test",
+          "TECHNICAL SKILLS",
+          "Languages: Python, C++, TypeScript, JavaScript, Kotlin, SQL",
+          "Web Development: React.js, Next.js, HTML, CSS, Tailwind CSS",
+          "Mobile Development: Android, Jetpack Compose, Material 3, Room",
+          "Backend and Data: Node.js, Express.js, REST APIs, PostgreSQL",
+          "Backend and Data: Supabase (Auth, Row-Level Security)",
+          "Testing and Quality: Playwright (browser verification scripts), ESLint",
+          "Tools and Deployment: Git, GitHub, GitHub Actions, Vercel, VS Code",
+          "RELEVANT PROJECTS",
+          "Campus Dashboard - React 19, TypeScript",
+          "GitHub: github.com/example/campus-dashboard",
+          "Live Demo: example.vercel.app",
+          "Built a dashboard covering marks, timetable, fees and events",
+          "with reusable React components.",
+          "Tested all 256 attendance combinations and enforced ESLint,",
+          "type-checking and build before release.",
+          "EDUCATION",
+          "SRM Institute of Science and Technology",
+          "B.Tech Computer Science and Engineering",
+          "2025-2029",
+        ]),
+      );
+
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Aarav Mehta");
+    await expect(
+      page.getByRole("heading", { name: "Resume imported" }),
+    ).toBeVisible();
+    await expect(page.getByText("1 project detected")).toBeVisible();
+    await expect(page.getByText("1 education entry detected")).toBeVisible();
+    await expect(page.getByText("0 confirmed", { exact: true })).toBeVisible();
+
+    // Normalized & parenthesis-aware skills are pending review
+    for (const skill of [
+      "React",
+      "Supabase",
+      "Supabase Auth",
+      "Row-Level Security",
+      "Playwright",
+      "GitHub Actions",
+      "Jetpack Compose",
+      "VS Code",
+    ]) {
+      await expect(
+        page.getByRole("button", { name: `Confirm ${skill}`, exact: true }),
+      ).toBeVisible();
+    }
+
+    // Zero contamination from headings, URLs, or project prose inside Skills
+    const skillsSection = page.locator("#section-skills");
+    for (const noise of [
+      "RELEVANT PROJECTS",
+      "github.com",
+      "vercel.app",
+      "marks",
+      "timetable",
+      "fees",
+      "256",
+      "release",
+      "browser verification scripts",
+    ]) {
+      await expect(skillsSection).not.toContainText(noise);
+    }
+
+    // Project card populated with normalized stack & preserved URL
+    await expect(
+      page
+        .getByRole("heading", {
+          name: "Campus Dashboard - React 19, TypeScript",
+        })
+        .or(page.getByRole("heading", { name: "Campus Dashboard" })),
+    ).toBeVisible();
+    await expect(page.locator("#section-projects")).toContainText(
+      "marks, timetable, fees and events",
+    );
+  });
 });

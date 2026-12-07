@@ -262,4 +262,151 @@ describe("Intelligent Resume Extraction — Section 18 Synthetic Benchmark Fixtu
     expect(doc.counts.education).toBe(0);
     expect(doc.counts.employers).toBe(0);
   });
+
+  test("Section 9 Precision Regression: RELEVANT PROJECTS terminates Skills cleanly, prevents URL/prose leakage, and preserves parenthetical/multi-word technologies", () => {
+    const resumePrecision = [
+      "Aarav Mehta",
+      "Chennai | aarav@example.test",
+      "",
+      "TECHNICAL SKILLS",
+      "Languages: Python, C++, TypeScript, JavaScript, Kotlin, SQL",
+      "Web Development: React.js, Next.js, HTML, CSS, Tailwind CSS, React Router, Vite",
+      "Mobile Development: Android, Jetpack Compose, Material 3, Room, WorkManager, Health Connect",
+      "Backend and Data: Node.js, Express.js, REST APIs, Socket.IO, Prisma, PostgreSQL, SQLite, Supabase (Auth, Row-Level Security)",
+      "Testing and Quality: JUnit, Compose UI tests, Playwright (browser verification scripts), ESLint",
+      "Tools and Deployment: Git, GitHub, GitHub Actions, Gradle, npm, Vercel, VS Code",
+      "AI Tools: AI coding agents (Claude Code, OpenAI Codex, Google Antigravity, ChatGPT, Gemini)",
+      "",
+      "RELEVANT PROJECTS",
+      "",
+      "Campus Dashboard — React 19, TypeScript",
+      "",
+      "GitHub: github.com/example/campus-dashboard",
+      "Live Demo: example.vercel.app",
+      "",
+      "Built a dashboard covering marks, timetable, fees and events with reusable React components.",
+      "",
+      "Tested all 256 attendance combinations and enforced ESLint, type-checking and build before release.",
+      "",
+      "SleepGuard — Kotlin, Jetpack Compose, Room",
+      "GitHub: github.com/example/sleepguard",
+      "Developed an offline-first sleep tracking app with Health Connect synchronization and WorkManager background jobs.",
+      "",
+      "EDUCATION",
+      "SRM Institute of Science and Technology",
+      "B.Tech Computer Science and Engineering",
+      "2025–2029",
+    ].join("\n");
+
+    const expectedSkills = [
+      "Python",
+      "C++",
+      "TypeScript",
+      "JavaScript",
+      "Kotlin",
+      "SQL",
+      "React",
+      "Next.js",
+      "HTML",
+      "CSS",
+      "Tailwind CSS",
+      "React Router",
+      "Vite",
+      "Android",
+      "Jetpack Compose",
+      "Material 3",
+      "Room",
+      "WorkManager",
+      "Health Connect",
+      "Node.js",
+      "Express.js",
+      "REST APIs",
+      "Socket.IO",
+      "Prisma",
+      "PostgreSQL",
+      "SQLite",
+      "Supabase",
+      "Supabase Auth",
+      "Row-Level Security",
+      "JUnit",
+      "Compose UI tests",
+      "Playwright",
+      "ESLint",
+      "Git",
+      "GitHub",
+      "GitHub Actions",
+      "Gradle",
+      "npm",
+      "Vercel",
+      "VS Code",
+      "Claude Code",
+      "OpenAI Codex",
+      "Google Antigravity",
+      "ChatGPT",
+      "Gemini",
+    ];
+
+    const doc = parseResumeDocument([resumePrecision]);
+    const extractedSkills = doc.facts
+      .filter((f) => f.group === "skills")
+      .map((f) => f.summary);
+
+    const expectedSet = new Set(expectedSkills);
+    const extractedSet = new Set(extractedSkills);
+    const falsePositives = extractedSkills.filter((s) => !expectedSet.has(s));
+    const missing = expectedSkills.filter((s) => !extractedSet.has(s));
+
+    expect(falsePositives).toEqual([]);
+    expect(missing).toEqual([]);
+    expect(extractedSkills.length).toBe(expectedSkills.length);
+
+    // Zero leakage of forbidden fragments
+    const joined = extractedSkills.join(" | ");
+    for (const bad of [
+      "RELEVANT PROJECTS",
+      "github.com",
+      "vercel.app",
+      "marks",
+      "timetable",
+      "fees",
+      "events",
+      "256",
+      "release",
+      "browser verification scripts",
+      "Web Development:",
+      "Mobile Development:",
+    ]) {
+      expect(joined).not.toContain(bad);
+    }
+
+    // Projects grouped cleanly into 2 named projects
+    expect(doc.counts.projects).toBe(2);
+    const projects = doc.facts
+      .filter((f) => f.group === "projects")
+      .map((f) => parseProjectSummary(f.summary));
+
+    expect(projects[0].name).toBe("Campus Dashboard");
+    expect(projects[0].technologies).toBe("React, TypeScript");
+    expect(projects[0].description).toContain(
+      "marks, timetable, fees and events",
+    );
+    expect(projects[0].contribution).toContain("256 attendance combinations");
+    expect(projects[0].link).toBe(
+      "https://github.com/example/campus-dashboard",
+    );
+
+    expect(projects[1].name).toBe("SleepGuard");
+    expect(projects[1].technologies).toBe("Kotlin, Jetpack Compose, Room");
+    expect(projects[1].link).toBe("https://github.com/example/sleepguard");
+
+    // Education grouped into 1 clean entry
+    expect(doc.counts.education).toBe(1);
+    const edu = parseEducationSummary(
+      doc.facts.find((f) => f.group === "education")!.summary,
+    );
+    expect(edu.institution).toBe("SRM Institute of Science and Technology");
+    expect(edu.degree).toBe("B.Tech");
+    expect(edu.startYear).toBe("2025");
+    expect(edu.endYear).toBe("2029");
+  });
 });
